@@ -1,33 +1,23 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { OrgProvider } from "@/lib/org-context";
+import { AppShell } from "@/components/app-shell";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    // 1. Bypass check if returning from Google OAuth so Supabase can process the URL code
-    if (
-      location.href.includes("code=") ||
-      location.href.includes("access_token=") ||
-      location.href.includes("error=")
-    ) {
-      return;
-    }
-
-    // 2. Check local session
-    const { data: sessionData } = await supabase.auth.getSession();
-
-    if (sessionData?.session?.user) {
-      return { user: sessionData.session.user };
-    }
-
-    // 3. Fallback check for active user
-    const { data, error } = await supabase.auth.getUser();
-
-    if (error || !data?.user) {
-      throw redirect({ to: "/auth" });
-    }
-
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/auth", search: { next: location.pathname } });
     return { user: data.user };
   },
-  component: () => <Outlet />,
+  component: Layout,
 });
+
+function Layout() {
+  const { user } = Route.useRouteContext();
+  return (
+    <OrgProvider userId={user.id} email={user.email ?? ""}>
+      <AppShell />
+    </OrgProvider>
+  );
+}

@@ -8,6 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { Toaster } from "@/components/ui/sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -78,48 +79,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Nia Studio — Web Design & Development Agency" },
-      { name: "description", content: "A Nairobi web design and development agency creating distinctive digital experiences for ambitious brands." },
-      { name: "author", content: "Nia Studio" },
-      { property: "og:title", content: "Nia Studio — Web Design & Development Agency" },
-      { property: "og:description", content: "Distinctive digital experiences for ambitious brands." },
+      { title: "Meridian — Corporate Command Center" },
+      { name: "description", content: "Multi-branch executive KPIs, ROI and compliance simulators, data ingestion and white-labelled reports." },
+      { property: "og:title", content: "Meridian — Corporate Command Center" },
+      { property: "og:description", content: "Multi-branch executive KPIs, simulators and branded reports." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Nia Studio — Web Design & Development Agency" },
-      { name: "twitter:description", content: "Distinctive digital experiences for ambitious brands." },
-      { property: "og:site_name", content: "Nia Studio" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Instrument+Serif:ital@0;1&family=Work+Sans:wght@400;500;600&display=swap" },
-    ],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          name: "Nia Studio",
-          url: "https://app.mywork.co.ke",
-          email: "linkedin@mywork.co.ke",
-          telephone: "+254716534393",
-        }),
-      },
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: "Nia Studio",
-          url: "https://app.mywork.co.ke",
-        }),
-      },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -149,6 +121,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <Toaster />
     </QueryClientProvider>
   );
 }

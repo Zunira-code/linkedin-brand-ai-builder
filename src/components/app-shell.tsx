@@ -1,173 +1,77 @@
-import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import {
-  LayoutDashboard,
-  Sparkles,
-  Calendar,
-  Flame,
-  BarChart3,
-  Users,
-  Settings,
-  Images,
-  LogOut,
-  Linkedin,
-  CheckCircle2,
-  Lock,
-  ShieldCheck,
-  MessageSquarePlus,
-  UserCog,
-} from "lucide-react";
-import { useEffect, type ReactNode } from "react";
-import { Logo } from "@/components/logo";
-import { cn } from "@/lib/utils";
+import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { BarChart3, Calculator, FileSpreadsheet, FileText, Palette, Users, ShieldCheck, LogOut } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { getLinkedInStatus } from "@/lib/profile.functions";
-import { getMyProfile } from "@/lib/profile.functions";
-import { amIAdmin } from "@/lib/admin.functions";
-import { useQueryClient } from "@tanstack/react-query";
+import { useOrg } from "@/lib/org-context";
 
 const nav = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/generator", label: "Post generator", icon: Sparkles },
-  { to: "/calendar", label: "Calendar", icon: Calendar },
-  { to: "/inspiration", label: "Inspiration", icon: Flame },
-  { to: "/comments", label: "Comment AI", icon: MessageSquarePlus },
-  { to: "/profile-optimizer", label: "Profile Optimizer", icon: UserCog },
-  { to: "/analytics", label: "Analytics", icon: BarChart3 },
-  { to: "/leads", label: "Warm leads", icon: Users },
-  { to: "/carousels", label: "Carousels", icon: Images },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/dashboard", label: "Command Center", icon: BarChart3 },
+  { to: "/simulator", label: "Simulator", icon: Calculator },
+  { to: "/import", label: "Data import", icon: FileSpreadsheet },
+  { to: "/reports", label: "Reports", icon: FileText },
+  { to: "/brand", label: "Brand profile", icon: Palette },
+  { to: "/team", label: "Team & branches", icon: Users },
 ] as const;
 
-export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const navigate = useNavigate();
-  const getStatus = useServerFn(getLinkedInStatus);
-  const { data: status } = useQuery({ queryKey: ["linkedin-status"], queryFn: () => getStatus() });
-  const getProfile = useServerFn(getMyProfile);
-  const profileQ = useQuery({ queryKey: ["profile"], queryFn: () => getProfile() });
-  const checkAdmin = useServerFn(amIAdmin);
-  const adminQ = useQuery({ queryKey: ["am-i-admin"], queryFn: () => checkAdmin() });
-  const qc = useQueryClient();
-
-  useEffect(() => {
-    const uid = profileQ.data?.id;
-    if (!uid) return;
-    const channel = supabase
-      .channel(`profile-approval-${uid}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${uid}` },
-        () => qc.invalidateQueries({ queryKey: ["profile"] }),
-      )
-      .subscribe();
-    const poll = setInterval(() => qc.invalidateQueries({ queryKey: ["profile"] }), 15000);
-    return () => {
-      supabase.removeChannel(channel);
-      clearInterval(poll);
-    };
-  }, [profileQ.data?.id, qc]);
-
-  async function signOut() {
-    await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
-  }
-
+export function AppShell() {
+  const o = useOrg();
+  const path = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
-        <div className="px-2 py-2">
-          <Link to="/dashboard">
-            <Logo />
-          </Link>
-        </div>
-        <nav className="mt-6 flex flex-col gap-1">
-          {nav.map((item) => {
-            const active = pathname.startsWith(item.to);
-            const Icon = item.icon;
-            // Full access enabled: every link goes directly to its destination
-            const allowed = true;
-            const target = item.to;
-
-            return (
-              <Link
-                key={item.to}
-                to={target}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                <span className="flex-1">{item.label}</span>
-              </Link>
-            );
-          })}
-          {adminQ.data?.admin && (
-            <Link
-              to="/admin"
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                pathname.startsWith("/admin")
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-              )}
-            >
-              <ShieldCheck className="h-4 w-4" />
-              Admin
+    <div className="flex min-h-screen">
+      <aside className="no-print hidden w-60 shrink-0 flex-col bg-sidebar p-4 text-sidebar-foreground md:flex">
+        <BrandMark className="px-2 text-sidebar-primary" />
+        <nav className="mt-8 space-y-1">
+          {nav.map((n) => (
+            <Link key={n.to} to={n.to}
+              className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm ${path.startsWith(n.to) ? "bg-sidebar-accent text-white" : "hover:bg-sidebar-accent/60"}`}>
+              <n.icon className="h-4 w-4" />{n.label}
+            </Link>
+          ))}
+          {o.isSuperAdmin && (
+            <Link to="/platform" className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm ${path.startsWith("/platform") ? "bg-sidebar-accent text-white" : "hover:bg-sidebar-accent/60"}`}>
+              <ShieldCheck className="h-4 w-4" />Platform admin
             </Link>
           )}
         </nav>
-        <div className="mt-auto space-y-2">
-          <div className="rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3 text-xs">
-            <div className="flex items-center gap-2 font-medium">
-              <Linkedin className="h-3.5 w-3.5" />
-              LinkedIn
-            </div>
-            <p className="mt-1 text-sidebar-foreground/70">
-              {status?.connected ? (
-                <span className="inline-flex items-center gap-1 text-success">
-                  <CheckCircle2 className="h-3 w-3" />
-                  Connected{status.name ? ` — ${status.name}` : ""}
-                </span>
-              ) : (
-                "Not connected"
-              )}
-            </p>
-            {!status?.connected && (
-              <Link to="/settings" className="mt-2 inline-block text-brand hover:underline">
-                Connect now →
-              </Link>
-            )}
-          </div>
-          <Button variant="ghost" size="sm" className="w-full justify-start gap-2" onClick={signOut}>
-            <LogOut className="h-4 w-4" />
-            Sign out
-          </Button>
+        <div className="mt-auto space-y-2 px-2 text-xs">
+          <p className="truncate">{o.email}</p>
+          <button className="flex items-center gap-2 hover:text-white" onClick={() => supabase.auth.signOut().then(() => window.location.replace("/auth"))}>
+            <LogOut className="h-3 w-3" /> Sign out
+          </button>
         </div>
       </aside>
-      <main className="flex-1">
-        <header className="sticky top-0 z-10 border-b border-border/60 bg-background/80 px-6 py-4 backdrop-blur">
-          <div className="flex items-center justify-between">
-            <h1 className="font-display text-xl font-semibold">{title}</h1>
-            <div className="text-xs text-muted-foreground">
-              {status?.connected ? (
-                <span className="inline-flex items-center gap-1.5 text-success">
-                  <CheckCircle2 className="h-3 w-3" />
-                  LinkedIn Connected via OAuth
-                </span>
-              ) : (
-                "LinkedIn not connected"
-              )}
-            </div>
-          </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="no-print flex flex-wrap items-center gap-4 border-b bg-card px-6 py-3">
+          {o.demoMode ? (
+            <span className="rounded bg-warning px-2 py-1 text-xs font-semibold text-warning-foreground">DEMO · {o.org?.name}</span>
+          ) : o.orgs.length > 0 ? (
+            <Select value={o.org?.id ?? ""} onValueChange={o.setOrgId}>
+              <SelectTrigger className="w-64" aria-label="Organization"><SelectValue placeholder="Choose organization" /></SelectTrigger>
+              <SelectContent>{o.orgs.map((x) => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}</SelectContent>
+            </Select>
+          ) : <span className="text-sm text-muted-foreground">No organization yet</span>}
+          {o.role && !o.demoMode && <span className="text-xs uppercase tracking-wide text-muted-foreground">{o.role.replace("_", " ")}</span>}
+          <label className="ml-auto flex items-center gap-2 text-sm">
+            <Switch checked={o.demoMode} onCheckedChange={o.setDemoMode} aria-label="Demo mode" /> Demo mode
+          </label>
+          <Button variant="ghost" size="sm" className="md:hidden" onClick={() => supabase.auth.signOut().then(() => window.location.replace("/auth"))}>Sign out</Button>
         </header>
-        <div className="p-6">{children}</div>
-      </main>
+        <nav className="no-print flex gap-2 overflow-x-auto border-b bg-card px-4 py-2 md:hidden">
+          {nav.map((n) => <Link key={n.to} to={n.to} className="whitespace-nowrap rounded px-2 py-1 text-sm">{n.label}</Link>)}
+        </nav>
+        <main className="min-w-0 flex-1 p-6">
+          {o.org ? <Outlet /> : (
+            <div className="mx-auto max-w-lg rounded-lg border bg-card p-8 text-center">
+              <h1 className="text-2xl font-semibold">You're not in an organization yet</h1>
+              <p className="mt-2 text-muted-foreground">Ask your administrator to invite you, or switch on Demo mode to explore with sample data.</p>
+              <Button className="mt-4" onClick={() => o.setDemoMode(true)}>Open demo</Button>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

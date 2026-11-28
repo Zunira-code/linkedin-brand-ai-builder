@@ -12,30 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as McpRouteImport } from './routes/mcp'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as WebDesignNairobiRouteImport } from './routes/web-design-nairobi'
-import { Route as WebDevelopmentNairobiRouteImport } from './routes/web-development-nairobi'
-import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
-import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
-import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
-import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
-import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
-import { Route as AuthenticatedCarouselsRouteImport } from './routes/_authenticated/carousels'
-import { Route as AuthenticatedCommentsRouteImport } from './routes/_authenticated/comments'
+import { Route as AuthenticatedBrandRouteImport } from './routes/_authenticated/brand'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedGeneratorRouteImport } from './routes/_authenticated/generator'
-import { Route as AuthenticatedInspirationRouteImport } from './routes/_authenticated/inspiration'
-import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/leads'
-import { Route as AuthenticatedProfileOptimizerRouteImport } from './routes/_authenticated/profile-optimizer'
-import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
-import { Route as AuthenticatedUpgradeRouteImport } from './routes/_authenticated/upgrade'
-import { Route as ApiChatRouteImport } from './routes/api/chat'
-import { Route as ApiGeneratePostImageRouteImport } from './routes/api/generate-post-image'
-import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
-import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
-import { Route as ApiPublicCronPublishDueRouteImport } from './routes/api/public/cron/publish-due'
-import { Route as ApiPublicLinkedinCallbackRouteImport } from './routes/api/public/linkedin/callback'
+import { Route as AuthenticatedImportRouteImport } from './routes/_authenticated/import'
+import { Route as AuthenticatedSimulatorRouteImport } from './routes/_authenticated/simulator'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -51,61 +31,9 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const McpRoute = McpRouteImport.update({
-  id: '/mcp',
-  path: '/mcp',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WebDesignNairobiRoute = WebDesignNairobiRouteImport.update({
-  id: '/web-design-nairobi',
-  path: '/web-design-nairobi',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WebDevelopmentNairobiRoute = WebDevelopmentNairobiRouteImport.update({
-  id: '/web-development-nairobi',
-  path: '/web-development-nairobi',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Char91DotmcpChar93ListToolsRoute =
-  Char91DotmcpChar93ListToolsRouteImport.update({
-    id: '/.mcp/list-tools',
-    path: '/.mcp/list-tools',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const Char91DotwellKnownChar93OauthProtectedResourceRoute =
-  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
-    id: '/.well-known/oauth-protected-resource',
-    path: '/.well-known/oauth-protected-resource',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAnalyticsRoute = AuthenticatedAnalyticsRouteImport.update({
-  id: '/analytics',
-  path: '/analytics',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
-  id: '/calendar',
-  path: '/calendar',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedCarouselsRoute = AuthenticatedCarouselsRouteImport.update({
-  id: '/carousels',
-  path: '/carousels',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedCommentsRoute = AuthenticatedCommentsRouteImport.update({
-  id: '/comments',
-  path: '/comments',
+const AuthenticatedBrandRoute = AuthenticatedBrandRouteImport.update({
+  id: '/brand',
+  path: '/brand',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -113,261 +41,63 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedGeneratorRoute = AuthenticatedGeneratorRouteImport.update({
-  id: '/generator',
-  path: '/generator',
+const AuthenticatedImportRoute = AuthenticatedImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedInspirationRoute =
-  AuthenticatedInspirationRouteImport.update({
-    id: '/inspiration',
-    path: '/inspiration',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedLeadsRoute = AuthenticatedLeadsRouteImport.update({
-  id: '/leads',
-  path: '/leads',
+const AuthenticatedSimulatorRoute = AuthenticatedSimulatorRouteImport.update({
+  id: '/simulator',
+  path: '/simulator',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedProfileOptimizerRoute =
-  AuthenticatedProfileOptimizerRouteImport.update({
-    id: '/profile-optimizer',
-    path: '/profile-optimizer',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedUpgradeRoute = AuthenticatedUpgradeRouteImport.update({
-  id: '/upgrade',
-  path: '/upgrade',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const ApiChatRoute = ApiChatRouteImport.update({
-  id: '/api/chat',
-  path: '/api/chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiGeneratePostImageRoute = ApiGeneratePostImageRouteImport.update({
-  id: '/api/generate-post-image',
-  path: '/api/generate-post-image',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
-  id: '/.lovable/oauth/consent',
-  path: '/.lovable/oauth/consent',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const Char91DotmcpChar93InvokeToolToolRoute =
-  Char91DotmcpChar93InvokeToolToolRouteImport.update({
-    id: '/.mcp/invoke-tool/$tool',
-    path: '/.mcp/invoke-tool/$tool',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicCronPublishDueRoute = ApiPublicCronPublishDueRouteImport.update({
-  id: '/api/public/cron/publish-due',
-  path: '/api/public/cron/publish-due',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicLinkedinCallbackRoute =
-  ApiPublicLinkedinCallbackRouteImport.update({
-    id: '/api/public/linkedin/callback',
-    path: '/api/public/linkedin/callback',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/mcp': typeof McpRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/web-design-nairobi': typeof WebDesignNairobiRoute
-  '/web-development-nairobi': typeof WebDevelopmentNairobiRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
-  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/admin': typeof AuthenticatedAdminRoute
-  '/analytics': typeof AuthenticatedAnalyticsRoute
-  '/calendar': typeof AuthenticatedCalendarRoute
-  '/carousels': typeof AuthenticatedCarouselsRoute
-  '/comments': typeof AuthenticatedCommentsRoute
+  '/brand': typeof AuthenticatedBrandRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/generator': typeof AuthenticatedGeneratorRoute
-  '/inspiration': typeof AuthenticatedInspirationRoute
-  '/leads': typeof AuthenticatedLeadsRoute
-  '/profile-optimizer': typeof AuthenticatedProfileOptimizerRoute
-  '/settings': typeof AuthenticatedSettingsRoute
-  '/upgrade': typeof AuthenticatedUpgradeRoute
-  '/api/chat': typeof ApiChatRoute
-  '/api/generate-post-image': typeof ApiGeneratePostImageRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
-  '/api/public/cron/publish-due': typeof ApiPublicCronPublishDueRoute
-  '/api/public/linkedin/callback': typeof ApiPublicLinkedinCallbackRoute
+  '/import': typeof AuthenticatedImportRoute
+  '/simulator': typeof AuthenticatedSimulatorRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/mcp': typeof McpRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/web-design-nairobi': typeof WebDesignNairobiRoute
-  '/web-development-nairobi': typeof WebDevelopmentNairobiRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
-  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/admin': typeof AuthenticatedAdminRoute
-  '/analytics': typeof AuthenticatedAnalyticsRoute
-  '/calendar': typeof AuthenticatedCalendarRoute
-  '/carousels': typeof AuthenticatedCarouselsRoute
-  '/comments': typeof AuthenticatedCommentsRoute
+  '/brand': typeof AuthenticatedBrandRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
-  '/generator': typeof AuthenticatedGeneratorRoute
-  '/inspiration': typeof AuthenticatedInspirationRoute
-  '/leads': typeof AuthenticatedLeadsRoute
-  '/profile-optimizer': typeof AuthenticatedProfileOptimizerRoute
-  '/settings': typeof AuthenticatedSettingsRoute
-  '/upgrade': typeof AuthenticatedUpgradeRoute
-  '/api/chat': typeof ApiChatRoute
-  '/api/generate-post-image': typeof ApiGeneratePostImageRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
-  '/api/public/cron/publish-due': typeof ApiPublicCronPublishDueRoute
-  '/api/public/linkedin/callback': typeof ApiPublicLinkedinCallbackRoute
+  '/import': typeof AuthenticatedImportRoute
+  '/simulator': typeof AuthenticatedSimulatorRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/mcp': typeof McpRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/web-design-nairobi': typeof WebDesignNairobiRoute
-  '/web-development-nairobi': typeof WebDevelopmentNairobiRoute
-  '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
-  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  '/_authenticated/admin': typeof AuthenticatedAdminRoute
-  '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
-  '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
-  '/_authenticated/carousels': typeof AuthenticatedCarouselsRoute
-  '/_authenticated/comments': typeof AuthenticatedCommentsRoute
+  '/_authenticated/brand': typeof AuthenticatedBrandRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
-  '/_authenticated/generator': typeof AuthenticatedGeneratorRoute
-  '/_authenticated/inspiration': typeof AuthenticatedInspirationRoute
-  '/_authenticated/leads': typeof AuthenticatedLeadsRoute
-  '/_authenticated/profile-optimizer': typeof AuthenticatedProfileOptimizerRoute
-  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
-  '/_authenticated/upgrade': typeof AuthenticatedUpgradeRoute
-  '/api/chat': typeof ApiChatRoute
-  '/api/generate-post-image': typeof ApiGeneratePostImageRoute
-  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
-  '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
-  '/api/public/cron/publish-due': typeof ApiPublicCronPublishDueRoute
-  '/api/public/linkedin/callback': typeof ApiPublicLinkedinCallbackRoute
+  '/_authenticated/import': typeof AuthenticatedImportRoute
+  '/_authenticated/simulator': typeof AuthenticatedSimulatorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/auth'
-    | '/mcp'
-    | '/sitemap.xml'
-    | '/web-design-nairobi'
-    | '/web-development-nairobi'
-    | '/.mcp/list-tools'
-    | '/.well-known/oauth-protected-resource'
-    | '/admin'
-    | '/analytics'
-    | '/calendar'
-    | '/carousels'
-    | '/comments'
-    | '/dashboard'
-    | '/generator'
-    | '/inspiration'
-    | '/leads'
-    | '/profile-optimizer'
-    | '/settings'
-    | '/upgrade'
-    | '/api/chat'
-    | '/api/generate-post-image'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
-    | '/api/public/cron/publish-due'
-    | '/api/public/linkedin/callback'
+  fullPaths: '/' | '/auth' | '/brand' | '/dashboard' | '/import' | '/simulator'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/auth'
-    | '/mcp'
-    | '/sitemap.xml'
-    | '/web-design-nairobi'
-    | '/web-development-nairobi'
-    | '/.mcp/list-tools'
-    | '/.well-known/oauth-protected-resource'
-    | '/admin'
-    | '/analytics'
-    | '/calendar'
-    | '/carousels'
-    | '/comments'
-    | '/dashboard'
-    | '/generator'
-    | '/inspiration'
-    | '/leads'
-    | '/profile-optimizer'
-    | '/settings'
-    | '/upgrade'
-    | '/api/chat'
-    | '/api/generate-post-image'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
-    | '/api/public/cron/publish-due'
-    | '/api/public/linkedin/callback'
+  to: '/' | '/auth' | '/brand' | '/dashboard' | '/import' | '/simulator'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
-    | '/mcp'
-    | '/sitemap.xml'
-    | '/web-design-nairobi'
-    | '/web-development-nairobi'
-    | '/.mcp/list-tools'
-    | '/.well-known/oauth-protected-resource'
-    | '/_authenticated/admin'
-    | '/_authenticated/analytics'
-    | '/_authenticated/calendar'
-    | '/_authenticated/carousels'
-    | '/_authenticated/comments'
+    | '/_authenticated/brand'
     | '/_authenticated/dashboard'
-    | '/_authenticated/generator'
-    | '/_authenticated/inspiration'
-    | '/_authenticated/leads'
-    | '/_authenticated/profile-optimizer'
-    | '/_authenticated/settings'
-    | '/_authenticated/upgrade'
-    | '/api/chat'
-    | '/api/generate-post-image'
-    | '/.lovable/oauth/consent'
-    | '/.mcp/invoke-tool/$tool'
-    | '/api/public/cron/publish-due'
-    | '/api/public/linkedin/callback'
+    | '/_authenticated/import'
+    | '/_authenticated/simulator'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
-  McpRoute: typeof McpRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  WebDesignNairobiRoute: typeof WebDesignNairobiRoute
-  WebDevelopmentNairobiRoute: typeof WebDevelopmentNairobiRoute
-  Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
-  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  ApiChatRoute: typeof ApiChatRoute
-  ApiGeneratePostImageRoute: typeof ApiGeneratePostImageRoute
-  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
-  Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
-  ApiPublicCronPublishDueRoute: typeof ApiPublicCronPublishDueRoute
-  ApiPublicLinkedinCallbackRoute: typeof ApiPublicLinkedinCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -393,81 +123,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mcp': {
-      id: '/mcp'
-      path: '/mcp'
-      fullPath: '/mcp'
-      preLoaderRoute: typeof McpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/web-design-nairobi': {
-      id: '/web-design-nairobi'
-      path: '/web-design-nairobi'
-      fullPath: '/web-design-nairobi'
-      preLoaderRoute: typeof WebDesignNairobiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/web-development-nairobi': {
-      id: '/web-development-nairobi'
-      path: '/web-development-nairobi'
-      fullPath: '/web-development-nairobi'
-      preLoaderRoute: typeof WebDevelopmentNairobiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.mcp/list-tools': {
-      id: '/.mcp/list-tools'
-      path: '/.mcp/list-tools'
-      fullPath: '/.mcp/list-tools'
-      preLoaderRoute: typeof Char91DotmcpChar93ListToolsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.well-known/oauth-protected-resource': {
-      id: '/.well-known/oauth-protected-resource'
-      path: '/.well-known/oauth-protected-resource'
-      fullPath: '/.well-known/oauth-protected-resource'
-      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/analytics': {
-      id: '/_authenticated/analytics'
-      path: '/analytics'
-      fullPath: '/analytics'
-      preLoaderRoute: typeof AuthenticatedAnalyticsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/calendar': {
-      id: '/_authenticated/calendar'
-      path: '/calendar'
-      fullPath: '/calendar'
-      preLoaderRoute: typeof AuthenticatedCalendarRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/carousels': {
-      id: '/_authenticated/carousels'
-      path: '/carousels'
-      fullPath: '/carousels'
-      preLoaderRoute: typeof AuthenticatedCarouselsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/comments': {
-      id: '/_authenticated/comments'
-      path: '/comments'
-      fullPath: '/comments'
-      preLoaderRoute: typeof AuthenticatedCommentsRouteImport
+    '/_authenticated/brand': {
+      id: '/_authenticated/brand'
+      path: '/brand'
+      fullPath: '/brand'
+      preLoaderRoute: typeof AuthenticatedBrandRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard': {
@@ -477,121 +137,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/generator': {
-      id: '/_authenticated/generator'
-      path: '/generator'
-      fullPath: '/generator'
-      preLoaderRoute: typeof AuthenticatedGeneratorRouteImport
+    '/_authenticated/import': {
+      id: '/_authenticated/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AuthenticatedImportRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/inspiration': {
-      id: '/_authenticated/inspiration'
-      path: '/inspiration'
-      fullPath: '/inspiration'
-      preLoaderRoute: typeof AuthenticatedInspirationRouteImport
+    '/_authenticated/simulator': {
+      id: '/_authenticated/simulator'
+      path: '/simulator'
+      fullPath: '/simulator'
+      preLoaderRoute: typeof AuthenticatedSimulatorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/leads': {
-      id: '/_authenticated/leads'
-      path: '/leads'
-      fullPath: '/leads'
-      preLoaderRoute: typeof AuthenticatedLeadsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/profile-optimizer': {
-      id: '/_authenticated/profile-optimizer'
-      path: '/profile-optimizer'
-      fullPath: '/profile-optimizer'
-      preLoaderRoute: typeof AuthenticatedProfileOptimizerRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/upgrade': {
-      id: '/_authenticated/upgrade'
-      path: '/upgrade'
-      fullPath: '/upgrade'
-      preLoaderRoute: typeof AuthenticatedUpgradeRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/api/chat': {
-      id: '/api/chat'
-      path: '/api/chat'
-      fullPath: '/api/chat'
-      preLoaderRoute: typeof ApiChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/generate-post-image': {
-      id: '/api/generate-post-image'
-      path: '/api/generate-post-image'
-      fullPath: '/api/generate-post-image'
-      preLoaderRoute: typeof ApiGeneratePostImageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.lovable/oauth/consent': {
-      id: '/.lovable/oauth/consent'
-      path: '/.lovable/oauth/consent'
-      fullPath: '/.lovable/oauth/consent'
-      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/.mcp/invoke-tool/$tool': {
-      id: '/.mcp/invoke-tool/$tool'
-      path: '/.mcp/invoke-tool/$tool'
-      fullPath: '/.mcp/invoke-tool/$tool'
-      preLoaderRoute: typeof Char91DotmcpChar93InvokeToolToolRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/cron/publish-due': {
-      id: '/api/public/cron/publish-due'
-      path: '/api/public/cron/publish-due'
-      fullPath: '/api/public/cron/publish-due'
-      preLoaderRoute: typeof ApiPublicCronPublishDueRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/linkedin/callback': {
-      id: '/api/public/linkedin/callback'
-      path: '/api/public/linkedin/callback'
-      fullPath: '/api/public/linkedin/callback'
-      preLoaderRoute: typeof ApiPublicLinkedinCallbackRouteImport
-      parentRoute: typeof rootRouteImport
     }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
-  AuthenticatedAnalyticsRoute: typeof AuthenticatedAnalyticsRoute
-  AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
-  AuthenticatedCarouselsRoute: typeof AuthenticatedCarouselsRoute
-  AuthenticatedCommentsRoute: typeof AuthenticatedCommentsRoute
+  AuthenticatedBrandRoute: typeof AuthenticatedBrandRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-  AuthenticatedGeneratorRoute: typeof AuthenticatedGeneratorRoute
-  AuthenticatedInspirationRoute: typeof AuthenticatedInspirationRoute
-  AuthenticatedLeadsRoute: typeof AuthenticatedLeadsRoute
-  AuthenticatedProfileOptimizerRoute: typeof AuthenticatedProfileOptimizerRoute
-  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
-  AuthenticatedUpgradeRoute: typeof AuthenticatedUpgradeRoute
+  AuthenticatedImportRoute: typeof AuthenticatedImportRoute
+  AuthenticatedSimulatorRoute: typeof AuthenticatedSimulatorRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
-  AuthenticatedAnalyticsRoute: AuthenticatedAnalyticsRoute,
-  AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
-  AuthenticatedCarouselsRoute: AuthenticatedCarouselsRoute,
-  AuthenticatedCommentsRoute: AuthenticatedCommentsRoute,
+  AuthenticatedBrandRoute: AuthenticatedBrandRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-  AuthenticatedGeneratorRoute: AuthenticatedGeneratorRoute,
-  AuthenticatedInspirationRoute: AuthenticatedInspirationRoute,
-  AuthenticatedLeadsRoute: AuthenticatedLeadsRoute,
-  AuthenticatedProfileOptimizerRoute: AuthenticatedProfileOptimizerRoute,
-  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
-  AuthenticatedUpgradeRoute: AuthenticatedUpgradeRoute,
+  AuthenticatedImportRoute: AuthenticatedImportRoute,
+  AuthenticatedSimulatorRoute: AuthenticatedSimulatorRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -601,19 +175,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
-  McpRoute: McpRoute,
-  SitemapDotxmlRoute: SitemapDotxmlRoute,
-  WebDesignNairobiRoute: WebDesignNairobiRoute,
-  WebDevelopmentNairobiRoute: WebDevelopmentNairobiRoute,
-  Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
-  Char91DotwellKnownChar93OauthProtectedResourceRoute:
-    Char91DotwellKnownChar93OauthProtectedResourceRoute,
-  ApiChatRoute: ApiChatRoute,
-  ApiGeneratePostImageRoute: ApiGeneratePostImageRoute,
-  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
-  Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
-  ApiPublicCronPublishDueRoute: ApiPublicCronPublishDueRoute,
-  ApiPublicLinkedinCallbackRoute: ApiPublicLinkedinCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

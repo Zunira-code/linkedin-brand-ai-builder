@@ -1,0 +1,126 @@
+// Client-safe parsing, mapping and validation for CSV/JSON imports.
+export type Target = "monthly_metrics" | "receivables";
+export interface FieldDef { key: string; label: string; type: "text" | "number" | "date" | "bool" | "branch"; required: boolean; aliases: string[] }
+
+export const FIELDS: Record<Target, FieldDef[]> = {
+  monthly_metrics: [
+    { key: "branch", label: "Branch", type: "branch", required: true, aliases: ["branch", "branch name", "location", "site", "branch code"] },
+    { key: "period", label: "Month", type: "date", required: true, aliases: ["period", "month", "date"] },
+    { key: "revenue", label: "Revenue", type: "number", required: true, aliases: ["revenue", "sales", "turnover"] },
+    { key: "revenue_target", label: "Revenue target", type: "number", required: false, aliases: ["target", "revenue target", "budget"] },
+    { key: "gross_margin_pct", label: "Gross margin %", type: "number", required: false, aliases: ["gross margin", "gm", "margin", "gross margin %", "gross_margin_pct"] },
+    { key: "overhead", label: "Overhead", type: "number", required: false, aliases: ["overhead", "opex", "fixed costs"] },
+    { key: "cash_balance", label: "Cash balance", type: "number", required: false, aliases: ["cash", "cash balance", "cash_balance"] },
+    { key: "headcount", label: "Headcount", type: "number", required: false, aliases: ["headcount", "staff", "employees"] },
+    { key: "utilization_pct", label: "Utilisation %", type: "number", required: false, aliases: ["utilization", "utilisation", "utilization_pct"] },
+    { key: "orders", label: "Orders", type: "number", required: false, aliases: ["orders", "transactions", "jobs"] },
+  ],
+  receivables: [
+    { key: "branch", label: "Branch", type: "branch", required: true, aliases: ["branch", "branch name", "location", "branch code"] },
+    { key: "customer", label: "Customer", type: "text", required: true, aliases: ["customer", "client", "debtor"] },
+    { key: "invoice_no", label: "Invoice number", type: "text", required: true, aliases: ["invoice", "invoice no", "invoice number", "invoice_no", "ref"] },
+    { key: "amount", label: "Amount", type: "number", required: true, aliases: ["amount", "balance", "value", "total"] },
+    { key: "issued_on", label: "Issued on", type: "date", required: true, aliases: ["issued", "issued on", "invoice date", "issued_on", "date"] },
+    { key: "due_on", label: "Due on", type: "date", required: true, aliases: ["due", "due date", "due on", "due_on"] },
+    { key: "paid", label: "Paid", type: "bool", required: false, aliases: ["paid", "status", "settled"] },
+  ],
+};
+
+export function parseCsv(text: string): Record<string, string>[] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (q) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') q = false;
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); cell = "";
+      if (row.some((c) => c.trim() !== "")) rows.push(row);
+      row = [];
+    } else cell += ch;
+  }
+  row.push(cell);
+  if (row.some((c) => c.trim() !== "")) rows.push(row);
+  const [head, ...body] = rows;
+  if (!head) return [];
+  const h = head.map((x) => x.trim());
+  return body.map((r) => Object.fromEntries(h.map((k, i) => [k, (r[i] ?? "").trim()])));
+}
+
+export function parseJson(text: string): Record<string, string>[] {
+  const v: unknown = JSON.parse(text);
+  const arr = Array.isArray(v) ? v : v && typeof v === "object" && Array.isArray((v as Record<string, unknown>)["rows"]) ? (v as Record<string, unknown[]>)["rows"]! : null;
+  if (!arr) throw new Error("JSON must be an array of objects, or { \"rows\": [...] }.");
+  return arr.map((o) => Object.fromEntries(Object.entries((o ?? {}) as Record<string, unknown>).map(([k, x]) => [k, x == null ? "" : String(x)])));
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9%]+/g, " ").trim();
+export function autoMap(target: Target, headers: string[]) {
+  const map: Record<string, string> = {};
+  for (const f of FIELDS[target]) {
+    const h = headers.find((x) => f.aliases.includes(norm(x)) || norm(x) === norm(f.key));
+    if (h) map[f.key] = h;
+  }
+  return map;
+}
+
+export function toNumber(v: string) {
+  const n = Number(v.replace(/[,\s]|KES|KSh|USD|\$|£|€/gi, ""));
+  return Number.isFinite(n) ? n : null;
+}
+export function toDate(v: string): string | null {
+  const s = v.trim();
+  if (/^\d{4}-\d{2}$/.test(s)) return `${s}-01`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/); // DD/MM/YYYY
+  if (m) return `${m[3]}-${m[2]!.padStart(2, "0")}-${m[1]!.padStart(2, "0")}`;
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+}
+
+export interface Branch { id: string; name: string; code: string | null }
+export interface CheckedRow { index: number; values: Record<string, unknown>; errors: string[]; flags: string[] }
+
+export function validate(target: Target, rows: Record<string, string>[], map: Record<string, string>, branches: Branch[], existingKeys: Set<string>): CheckedRow[] {
+  const fields = FIELDS[target];
+  const seen = new Set<string>();
+  const out: CheckedRow[] = rows.map((raw, index) => {
+    const values: Record<string, unknown> = {};
+    const errors: string[] = [], flags: string[] = [];
+    for (const f of fields) {
+      const src = map[f.key];
+      const v = src ? (raw[src] ?? "") : "";
+      if (!v) { if (f.required) errors.push(`${f.label} is missing`); continue; }
+      if (f.type === "number") { const n = toNumber(v); if (n === null) errors.push(`${f.label} is not a number`); else values[f.key] = n; }
+      else if (f.type === "date") { const d = toDate(v); if (!d) errors.push(`${f.label} is not a date`); else values[f.key] = f.key === "period" ? d.slice(0, 7) + "-01" : d; }
+      else if (f.type === "bool") values[f.key] = /^(y|yes|true|1|paid|settled)$/i.test(v);
+      else if (f.type === "branch") {
+        const b = branches.find((x) => x.name.toLowerCase() === v.toLowerCase() || (x.code ?? "").toLowerCase() === v.toLowerCase());
+        if (!b) errors.push(`Unknown branch "${v}"`); else values["branch_id"] = b.id;
+      } else values[f.key] = v;
+    }
+    const key = target === "monthly_metrics" ? `${values["branch_id"]}|${values["period"]}` : `${values["invoice_no"]}`;
+    if (!errors.length) {
+      if (seen.has(key)) errors.push("Duplicate of an earlier row in this file");
+      else if (existingKeys.has(key)) flags.push("Already exists — will be updated");
+      seen.add(key);
+    }
+    if (typeof values["amount"] === "number" && values["amount"] < 0) errors.push("Amount cannot be negative");
+    if (typeof values["gross_margin_pct"] === "number" && (values["gross_margin_pct"] < -100 || values["gross_margin_pct"] > 100)) errors.push("Gross margin must be between -100 and 100");
+    return { index, values, errors, flags };
+  });
+  // outliers: value more than 3x the median of its column
+  const numKey = target === "monthly_metrics" ? "revenue" : "amount";
+  const nums = out.filter((r) => !r.errors.length).map((r) => Number(r.values[numKey])).sort((a, b) => a - b);
+  const median = nums[Math.floor(nums.length / 2)] ?? 0;
+  if (nums.length >= 5 && median > 0) for (const r of out) {
+    const v = Number(r.values[numKey]);
+    if (!r.errors.length && (v > median * 3 || v < median / 10)) r.flags.push(`Unusual ${numKey} vs the rest of the file`);
+  }
+  return out;
+}

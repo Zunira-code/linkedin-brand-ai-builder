@@ -14,6 +14,126 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_log: {
+        Row: {
+          action: string
+          created_at: string
+          details: Json
+          id: string
+          organization_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          details?: Json
+          id?: string
+          organization_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: Json
+          id?: string
+          organization_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branches: {
+        Row: {
+          code: string | null
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          region: string | null
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          region?: string | null
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          region?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      brand_profiles: {
+        Row: {
+          accent_color: string
+          disclaimer: string | null
+          display_name: string | null
+          logo_dark_path: string | null
+          logo_light_path: string | null
+          organization_id: string
+          primary_color: string
+          report_footer: string | null
+          report_header: string | null
+          secondary_color: string
+          updated_at: string
+        }
+        Insert: {
+          accent_color?: string
+          disclaimer?: string | null
+          display_name?: string | null
+          logo_dark_path?: string | null
+          logo_light_path?: string | null
+          organization_id: string
+          primary_color?: string
+          report_footer?: string | null
+          report_header?: string | null
+          secondary_color?: string
+          updated_at?: string
+        }
+        Update: {
+          accent_color?: string
+          disclaimer?: string | null
+          display_name?: string | null
+          logo_dark_path?: string | null
+          logo_light_path?: string | null
+          organization_id?: string
+          primary_color?: string
+          report_footer?: string | null
+          report_header?: string | null
+          secondary_color?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carousels: {
         Row: {
           created_at: string
@@ -58,6 +178,47 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      import_jobs: {
+        Row: {
+          created_at: string
+          created_by: string
+          file_name: string | null
+          id: string
+          organization_id: string
+          rows_committed: number
+          rows_skipped: number
+          target: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          file_name?: string | null
+          id?: string
+          organization_id: string
+          rows_committed?: number
+          rows_skipped?: number
+          target: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          file_name?: string | null
+          id?: string
+          organization_id?: string
+          rows_committed?: number
+          rows_skipped?: number
+          target?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_jobs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       inspiration_templates: {
         Row: {
@@ -305,6 +466,134 @@ export type Database = {
         }
         Relationships: []
       }
+      monthly_metrics: {
+        Row: {
+          branch_id: string
+          cash_balance: number
+          created_at: string
+          gross_margin_pct: number
+          headcount: number
+          id: string
+          orders: number
+          organization_id: string
+          overhead: number
+          period: string
+          revenue: number
+          revenue_target: number
+          utilization_pct: number
+        }
+        Insert: {
+          branch_id: string
+          cash_balance?: number
+          created_at?: string
+          gross_margin_pct?: number
+          headcount?: number
+          id?: string
+          orders?: number
+          organization_id: string
+          overhead?: number
+          period: string
+          revenue?: number
+          revenue_target?: number
+          utilization_pct?: number
+        }
+        Update: {
+          branch_id?: string
+          cash_balance?: number
+          created_at?: string
+          gross_margin_pct?: number
+          headcount?: number
+          id?: string
+          orders?: number
+          organization_id?: string
+          overhead?: number
+          period?: string
+          revenue?: number
+          revenue_target?: number
+          utilization_pct?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monthly_metrics_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "monthly_metrics_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_members: {
+        Row: {
+          branch_ids: string[]
+          created_at: string
+          email: string | null
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          user_id: string
+        }
+        Insert: {
+          branch_ids?: string[]
+          created_at?: string
+          email?: string | null
+          id?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          user_id: string
+        }
+        Update: {
+          branch_ids?: string[]
+          created_at?: string
+          email?: string | null
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          currency: string
+          id: string
+          is_demo: boolean
+          name: string
+          slug: string | null
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          id?: string
+          is_demo?: boolean
+          name: string
+          slug?: string | null
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          id?: string
+          is_demo?: boolean
+          name?: string
+          slug?: string | null
+        }
+        Relationships: []
+      }
       post_metrics: {
         Row: {
           comments: number | null
@@ -504,6 +793,145 @@ export type Database = {
         }
         Relationships: []
       }
+      receivables: {
+        Row: {
+          amount: number
+          branch_id: string
+          created_at: string
+          customer: string
+          due_on: string
+          id: string
+          invoice_no: string
+          issued_on: string
+          organization_id: string
+          paid: boolean
+        }
+        Insert: {
+          amount: number
+          branch_id: string
+          created_at?: string
+          customer: string
+          due_on: string
+          id?: string
+          invoice_no: string
+          issued_on: string
+          organization_id: string
+          paid?: boolean
+        }
+        Update: {
+          amount?: number
+          branch_id?: string
+          created_at?: string
+          customer?: string
+          due_on?: string
+          id?: string
+          invoice_no?: string
+          issued_on?: string
+          organization_id?: string
+          paid?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receivables_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receivables_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          blocks: Json
+          created_at: string
+          created_by: string
+          id: string
+          organization_id: string
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          blocks?: Json
+          created_at?: string
+          created_by: string
+          id?: string
+          organization_id: string
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          blocks?: Json
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id?: string
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scenarios: {
+        Row: {
+          created_at: string
+          created_by: string
+          currency: string
+          id: string
+          inputs: Json
+          kind: string
+          name: string
+          organization_id: string
+          outputs: Json
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          currency?: string
+          id?: string
+          inputs?: Json
+          kind: string
+          name: string
+          organization_id: string
+          outputs?: Json
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          currency?: string
+          id?: string
+          inputs?: Json
+          kind?: string
+          name?: string
+          organization_id?: string
+          outputs?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scenarios_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -555,6 +983,8 @@ export type Database = {
     }
     Functions: {
       admin_get_user_id_by_email: { Args: { _email: string }; Returns: string }
+      admin_org_ids: { Args: never; Returns: string[] }
+      demo_org_ids: { Args: never; Returns: string[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -562,9 +992,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_super_admin: { Args: never; Returns: boolean }
+      org_role_of: {
+        Args: { _org: string }
+        Returns: Database["public"]["Enums"]["org_role"]
+      }
+      user_org_ids: { Args: never; Returns: string[] }
+      visible_branch_ids: { Args: never; Returns: string[] }
+      writable_branch_ids: { Args: never; Returns: string[] }
     }
     Enums: {
       app_role: "admin" | "user"
+      org_role: "admin" | "executive" | "branch_manager" | "analyst"
       post_status: "draft" | "scheduled" | "posted" | "failed"
       subscription_tier: "starter" | "growth" | "agency"
     }
@@ -695,6 +1134,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
+      org_role: ["admin", "executive", "branch_manager", "analyst"],
       post_status: ["draft", "scheduled", "posted", "failed"],
       subscription_tier: ["starter", "growth", "agency"],
     },
