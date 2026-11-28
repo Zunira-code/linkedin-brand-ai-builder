@@ -18,7 +18,7 @@ Platform (you, super admin)
 - One user can belong to several organizations; an org switcher sits in the header.
 - Only the platform super admin creates organizations and their first Admin; there is no public sign-up.
 - No in-app payments for now; clients are invoiced manually.
-- All money figures are in Kenyan Shillings (KES).
+- Money figures default to KES; each organization (and each simulator scenario) can switch to KES, USD, GBP or EUR. Amounts are shown in the selected currency (no live FX conversion).
 - Invites by email; role and branch scope set at invite time.
 - Demo organization is a real, isolated tenant flagged `is_demo`, so demo data never mixes with live data.
 
@@ -51,11 +51,17 @@ Security rules:
 - Drill-down: org → branch → period → underlying rows.
 - Variance callouts: rule-based flags (e.g. >10% below target, receivables spike, runway < 3 months) plus an AI one-paragraph summary of the top movements.
 
-**Simulator / ROI & Compliance Calculator**
-- Sliders and toggles for inputs (pricing, headcount, cost lines, compliance controls).
-- Live scoring: ROI, payback period, NPV, compliance risk score (weighted controls).
-- Save scenarios, compare side by side, "Send to report" adds the scenario as a report block.
-- Calculation formulas kept in one tested module.
+**Simulator — three calculators** (each currency-aware, saved as scenarios, with "Push to Branded Report")
+1. Manual Reporting Cost-Savings (ROI)
+   - Inputs: branches/departments, staff involved, manual hours/week, fully-loaded hourly cost, error/rework rate %.
+   - Outputs: annual Cost of Inaction, hours and money saved per year, net ROI %, payback in months, before-vs-after chart.
+2. Multi-Branch Margin, Break-Even & Cash Runway
+   - Inputs: monthly revenue, gross margin %, fixed overhead, overdue receivables, cash on hand; sliders for overhead change, collection improvement, new-branch toggle.
+   - Outputs: monthly net profit, break-even revenue, cash recovered from receivables, runway in months, baseline vs scenario.
+3. Compliance Readiness Scorer
+   - Weighted checklist (Yes / Partial / No) across data privacy & consent, record retention, access governance, reporting controls; plus org size / branch count.
+   - Outputs: score 0–100, risk tier (Low / Moderate / High), domain bar chart, top prioritized actions.
+- All formulas live in one tested module; report blocks store a snapshot of inputs and outputs.
 
 **Data Ingestion & Normalization**
 - Upload CSV or JSON → auto-detect columns → map to target fields (save mapping as template).
@@ -91,7 +97,3 @@ Security rules:
 - Charts: Recharts. PDF: browser print stylesheet with optional server-side PDF later.
 - AI summaries via Lovable AI Gateway default model, server-side only.
 - Tests: formula unit tests (ROI, NPV, risk score, contrast), RLS cross-tenant isolation checks.
-
-## Open questions
-
-Being asked separately: simulator focus.
