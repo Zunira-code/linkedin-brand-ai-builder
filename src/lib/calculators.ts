@@ -42,6 +42,38 @@ export function reportingRoi(i: RoiInput) {
   };
 }
 
+/* 1b. Operational savings ROI (volume/headcount based) */
+export type ImplementationTier = "starter" | "growth" | "enterprise";
+/** Default implementation fees per tier, in KES. Editable in the UI. */
+export const TIER_DEFAULTS: Record<ImplementationTier, { label: string; setupFee: number; monthlyFee: number }> = {
+  starter: { label: "Starter", setupFee: 150_000, monthlyFee: 60_000 },
+  growth: { label: "Growth", setupFee: 350_000, monthlyFee: 150_000 },
+  enterprise: { label: "Enterprise", setupFee: 900_000, monthlyFee: 400_000 },
+};
+export interface OpsRoiInput {
+  mode: "hours" | "unit";
+  headcount: number;
+  hoursPerPersonMonth: number;
+  hourlyCost: number;
+  monthlyVolume: number;
+  costPerUnit: number;
+  efficiencyGainPct: number;
+  setupFee: number;
+  monthlyFee: number;
+}
+export function operationalRoi(i: OpsRoiInput) {
+  const currentMonthly = i.mode === "hours" ? i.headcount * i.hoursPerPersonMonth * i.hourlyCost : i.monthlyVolume * i.costPerUnit;
+  const grossMonthlySaving = currentMonthly * (i.efficiencyGainPct / 100);
+  const netMonthlySaving = grossMonthlySaving - i.monthlyFee;
+  const annualSaving = netMonthlySaving * 12;
+  const paybackMonths = netMonthlySaving > 0 ? i.setupFee / netMonthlySaving : Infinity;
+  const afterMonthly = currentMonthly - grossMonthlySaving + i.monthlyFee;
+  const firstYearCost = i.setupFee + i.monthlyFee * 12;
+  const firstYearRoiPct = firstYearCost > 0 ? ((grossMonthlySaving * 12 - firstYearCost) / firstYearCost) * 100 : 0;
+  const hoursFreedMonthly = i.mode === "hours" ? i.headcount * i.hoursPerPersonMonth * (i.efficiencyGainPct / 100) : 0;
+  return { currentMonthly, grossMonthlySaving, netMonthlySaving, annualSaving, paybackMonths, afterMonthly, firstYearRoiPct, hoursFreedMonthly };
+}
+
 /* 2. Margin / break-even / runway */
 export interface MarginInput {
   monthlyRevenue: number;
@@ -74,8 +106,8 @@ function calcMargin(revenue: number, gm: number, overhead: number, cash: number)
 
 /* 3. Compliance readiness */
 export type Answer = "yes" | "partial" | "no";
-export interface ComplianceItem { id: string; domain: string; text: string; weight: number; action: string }
-export const COMPLIANCE_DOMAINS = ["Data privacy & consent", "Record retention", "Access governance", "Reporting controls"];
+export interface ComplianceItem { id: string; domain: string; text: string; weight: number; action: string; steps?: string[] }
+export const COMPLIANCE_DOMAINS = ["Data privacy & consent", "Record retention", "Access governance", "Reporting cadence & controls"];
 export const COMPLIANCE_ITEMS: ComplianceItem[] = [
   { id: "p1", domain: "Data privacy & consent", text: "Registered as data controller/processor with the regulator", weight: 3, action: "Complete regulator registration for data handling" },
   { id: "p2", domain: "Data privacy & consent", text: "Documented consent captured for customer data", weight: 3, action: "Introduce consent capture and records" },
@@ -86,10 +118,24 @@ export const COMPLIANCE_ITEMS: ComplianceItem[] = [
   { id: "a1", domain: "Access governance", text: "Role-based access to finance and HR systems", weight: 3, action: "Implement role-based access" },
   { id: "a2", domain: "Access governance", text: "Quarterly access reviews and leaver removal", weight: 2, action: "Schedule quarterly access reviews" },
   { id: "a3", domain: "Access governance", text: "Multi-factor authentication for admin accounts", weight: 3, action: "Enforce MFA on admin accounts" },
-  { id: "c1", domain: "Reporting controls", text: "Branch reports reconciled to the general ledger monthly", weight: 3, action: "Automate monthly reconciliation" },
-  { id: "c2", domain: "Reporting controls", text: "Segregation of duties between preparers and approvers", weight: 2, action: "Separate preparer and approver duties" },
-  { id: "c3", domain: "Reporting controls", text: "Audit trail for changes to reported figures", weight: 2, action: "Enable an audit trail on reporting data" },
+  { id: "c1", domain: "Reporting cadence & controls", text: "Branch reports reconciled to the general ledger monthly", weight: 3, action: "Automate monthly reconciliation" },
+  { id: "c2", domain: "Reporting cadence & controls", text: "Segregation of duties between preparers and approvers", weight: 2, action: "Separate preparer and approver duties" },
+  { id: "c3", domain: "Reporting cadence & controls", text: "Audit trail for changes to reported figures", weight: 2, action: "Enable an audit trail on reporting data" },
+  { id: "c4", domain: "Reporting cadence & controls", text: "Branch results reported to leadership within 5 working days of month end", weight: 2, action: "Set a fixed month-end reporting calendar" },
 ];
+/** Generic remediation steps by domain, used when an item has none of its own. */
+export const DOMAIN_STEPS: Record<string, string[]> = {
+  "Data privacy & consent": ["Name a data protection lead", "Map where personal data is stored", "Update privacy notices and consent forms"],
+  "Record retention": ["List record types and legal retention periods", "Assign an owner per record type", "Review retention quarterly"],
+  "Access governance": ["Inventory system accounts and owners", "Remove shared and leaver accounts", "Document approval for new access"],
+  "Reporting cadence & controls": ["Agree a monthly close calendar", "Assign preparer and reviewer per report", "Log and approve every adjustment"],
+};
+export type GapPriority = "Critical" | "High" | "Medium";
+/** Priority from item weight and answer: missing weight-3 controls are Critical. */
+export function gapPriority(weight: number, answer: Answer): GapPriority {
+  const gap = weight * (1 - (answer === "partial" ? 0.5 : answer === "yes" ? 1 : 0));
+  return gap >= 3 ? "Critical" : gap >= 1.5 ? "High" : "Medium";
+}
 const ANSWER_VALUE: Record<Answer, number> = { yes: 1, partial: 0.5, no: 0 };
 export function complianceScore(answers: Record<string, Answer>, branches: number) {
   let got = 0, max = 0;
@@ -106,10 +152,12 @@ export function complianceScore(answers: Record<string, Answer>, branches: numbe
   const score = Math.max(0, Math.round(raw - (raw < 100 ? penalty : 0)));
   const tier: "Low" | "Moderate" | "High" = score >= 75 ? "Low" : score >= 50 ? "Moderate" : "High";
   const actions = COMPLIANCE_ITEMS.filter((it) => (answers[it.id] ?? "no") !== "yes")
-    .map((it) => ({ ...it, gap: it.weight * (1 - ANSWER_VALUE[answers[it.id] ?? "no"]) }))
-    .sort((a, b) => b.gap - a.gap)
-    .slice(0, 5);
-  return { score, tier, domains, actions };
+    .map((it) => {
+      const ans = answers[it.id] ?? "no";
+      return { ...it, answer: ans, gap: it.weight * (1 - ANSWER_VALUE[ans]), priority: gapPriority(it.weight, ans), steps: it.steps ?? DOMAIN_STEPS[it.domain] ?? [] };
+    })
+    .sort((a, b) => b.gap - a.gap);
+  return { score, tier, domains, gaps: actions, actions: actions.slice(0, 5) };
 }
 
 /* WCAG contrast */

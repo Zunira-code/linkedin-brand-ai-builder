@@ -63,3 +63,26 @@ describe("ingest", () => {
     expect(v[2]!.errors[0]).toContain("Unknown branch");
   });
 });
+
+import { operationalRoi, gapPriority } from "@/lib/calculators";
+describe("operational savings ROI", () => {
+  const base = { mode: "hours" as const, headcount: 10, hoursPerPersonMonth: 100, hourlyCost: 1000, monthlyVolume: 0, costPerUnit: 0, efficiencyGainPct: 30, setupFee: 300_000, monthlyFee: 100_000 };
+  it("computes savings and payback from hours", () => {
+    const r = operationalRoi(base);
+    expect(r.currentMonthly).toBe(1_000_000);
+    expect(r.netMonthlySaving).toBe(200_000);
+    expect(r.annualSaving).toBe(2_400_000);
+    expect(r.paybackMonths).toBe(1.5);
+  });
+  it("uses cost per unit mode", () => {
+    expect(operationalRoi({ ...base, mode: "unit", monthlyVolume: 5000, costPerUnit: 200 }).currentMonthly).toBe(1_000_000);
+  });
+  it("never pays back when fee exceeds saving", () => {
+    expect(operationalRoi({ ...base, efficiencyGainPct: 5 }).paybackMonths).toBe(Infinity);
+  });
+  it("gap priority", () => {
+    expect(gapPriority(3, "no")).toBe("Critical");
+    expect(gapPriority(3, "partial")).toBe("High");
+    expect(gapPriority(1, "no")).toBe("Medium");
+  });
+});

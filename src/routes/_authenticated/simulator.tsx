@@ -7,10 +7,12 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StatusBadge } from "@/components/brand-scope";
 import { PushToReport } from "@/components/push-to-report";
 import { useOrg } from "@/lib/org-context";
 import {
-  CURRENCIES, formatMoney, reportingRoi, marginScenario, complianceScore,
+  CURRENCIES, formatMoney, operationalRoi, marginScenario, complianceScore, TIER_DEFAULTS,
+  type ImplementationTier, type OpsRoiInput,
   COMPLIANCE_DOMAINS, COMPLIANCE_ITEMS, type Answer, type Currency,
 } from "@/lib/calculators";
 
@@ -25,6 +27,17 @@ function SliderField({ label, value, min, max, step = 1, onChange, fmt }: { labe
     <div>
       <div className="flex justify-between text-sm"><Label>{label}</Label><span className="font-mono tabular">{fmt ? fmt(value) : value}</span></div>
       <Slider className="mt-2" value={[value]} min={min} max={max} step={step} onValueChange={(v) => onChange(v[0] ?? value)} aria-label={label} />
+    </div>
+  );
+}
+const short = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toFixed(0)}K` : String(v));
+function SliderNum({ label, value, min, max, step = 1, onChange, suffix }: { label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; suffix?: string }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-2"><Label>{label}</Label>
+        <div className="flex items-center gap-1"><Input type="number" aria-label={label} className="h-8 w-24 text-right tabular" value={value} min={min} max={max} step={step} onChange={(e) => onChange(Math.min(max, Math.max(min, Number(e.target.value) || 0)))} />{suffix && <span className="text-sm text-muted-foreground">{suffix}</span>}</div>
+      </div>
+      <Slider className="mt-2" value={[value]} min={min} max={max} step={step} onValueChange={(v) => onChange(v[0] ?? value)} aria-label={`${label} slider`} />
     </div>
   );
 }
@@ -43,7 +56,7 @@ function Simulator() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-semibold">Interactive Simulator</h1>
+        <div><h1 className="text-3xl font-semibold">Interactive Simulators</h1><p className="text-sm text-muted-foreground">Results update instantly. Send any simulation to your report draft.</p></div>
         <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
           <SelectTrigger className="w-32" aria-label="Currency"><SelectValue /></SelectTrigger>
           <SelectContent>{CURRENCIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
@@ -51,9 +64,9 @@ function Simulator() {
       </div>
       <Tabs value={tab} onValueChange={(v) => navigate({ search: { tab: v } })}>
         <TabsList className="flex-wrap">
-          <TabsTrigger value="roi">Reporting ROI</TabsTrigger>
+          <TabsTrigger value="roi">ROI & operational savings</TabsTrigger>
+          <TabsTrigger value="compliance">Compliance self-audit</TabsTrigger>
           <TabsTrigger value="margin">Margin & runway</TabsTrigger>
-          <TabsTrigger value="compliance">Compliance readiness</TabsTrigger>
         </TabsList>
         <TabsContent value="roi"><RoiCalc c={currency} /></TabsContent>
         <TabsContent value="margin"><MarginCalc c={currency} /></TabsContent>
@@ -64,47 +77,81 @@ function Simulator() {
 }
 
 function RoiCalc({ c }: { c: Currency }) {
-  const [i, set] = useState({ branches: 6, staff: 12, hoursPerWeek: 9, hourlyCost: 1500, errorRate: 12, automationPct: 70, annualPlatformCost: 1_800_000 });
-  const u = (k: keyof typeof i) => (v: number) => set({ ...i, [k]: v });
-  const r = reportingRoi(i);
+  const [tier, setTier] = useState<ImplementationTier>("growth");
+  const [i, set] = useState<OpsRoiInput>({ mode: "hours", headcount: 24, hoursPerPersonMonth: 40, hourlyCost: 1500, monthlyVolume: 12000, costPerUnit: 180, efficiencyGainPct: 35, setupFee: TIER_DEFAULTS.growth.setupFee, monthlyFee: TIER_DEFAULTS.growth.monthlyFee });
+  const u = (k: keyof OpsRoiInput) => (v: number) => set({ ...i, [k]: v });
+  const pickTier = (t: ImplementationTier) => { setTier(t); set({ ...i, setupFee: TIER_DEFAULTS[t].setupFee, monthlyFee: TIER_DEFAULTS[t].monthlyFee }); };
+  const r = operationalRoi(i);
   const m = (v: number) => formatMoney(v, c);
-  const payback = Number.isFinite(r.paybackMonths) ? `${r.paybackMonths.toFixed(1)} months` : "—";
+  const payback = Number.isFinite(r.paybackMonths) ? `${r.paybackMonths.toFixed(1)} months` : "Not reached";
+  const chart = [
+    { n: "Monthly cost", before: r.currentMonthly, after: r.afterMonthly },
+    { n: "Annual cost", before: r.currentMonthly * 12, after: r.afterMonthly * 12 },
+  ];
   return (
-    <div className="mt-4 grid gap-6 lg:grid-cols-[360px_1fr]">
-      <div className="space-y-5 rounded-lg border bg-card p-5">
-        <SliderField label="Branches / departments" value={i.branches} min={1} max={50} onChange={u("branches")} />
-        <SliderField label="Staff involved in reporting" value={i.staff} min={1} max={200} onChange={u("staff")} />
-        <SliderField label="Manual hours per person / week" value={i.hoursPerWeek} min={1} max={40} onChange={u("hoursPerWeek")} />
-        <NumField label={`Fully-loaded hourly cost (${c})`} value={i.hourlyCost} onChange={u("hourlyCost")} />
-        <SliderField label="Error / rework rate" value={i.errorRate} min={0} max={50} onChange={u("errorRate")} fmt={(v) => `${v}%`} />
-        <SliderField label="Hours automated" value={i.automationPct} min={10} max={95} onChange={u("automationPct")} fmt={(v) => `${v}%`} />
-        <NumField label={`Annual platform cost (${c})`} value={i.annualPlatformCost} onChange={u("annualPlatformCost")} />
+    <div className="mt-4 grid gap-6 lg:grid-cols-[380px_1fr]">
+      <div className="card-surface space-y-5 p-5">
+        <div>
+          <Label>Cost basis</Label>
+          <div className="mt-2 grid grid-cols-2 overflow-hidden rounded-md border text-sm" role="radiogroup" aria-label="Cost basis">
+            {([["hours", "Manual hours"], ["unit", "Cost per unit"]] as const).map(([k, l]) => (
+              <button key={k} role="radio" aria-checked={i.mode === k} onClick={() => set({ ...i, mode: k })} className={`px-3 py-1.5 ${i.mode === k ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{l}</button>
+            ))}
+          </div>
+        </div>
+        {i.mode === "hours" ? <>
+          <SliderNum label="Headcount doing the work" value={i.headcount} min={1} max={500} onChange={u("headcount")} />
+          <SliderNum label="Manual hours per person / month" value={i.hoursPerPersonMonth} min={1} max={176} onChange={u("hoursPerPersonMonth")} />
+          <NumField label={`Fully-loaded hourly cost (${c})`} value={i.hourlyCost} onChange={u("hourlyCost")} />
+        </> : <>
+          <SliderNum label="Monthly volume (transactions / units)" value={i.monthlyVolume} min={100} max={200000} step={100} onChange={u("monthlyVolume")} />
+          <NumField label={`Current cost per unit (${c})`} value={i.costPerUnit} onChange={u("costPerUnit")} />
+        </>}
+        <SliderNum label="Target efficiency gain" value={i.efficiencyGainPct} min={5} max={90} onChange={u("efficiencyGainPct")} suffix="%" />
+        <div>
+          <Label>Implementation tier</Label>
+          <Select value={tier} onValueChange={(v) => pickTier(v as ImplementationTier)}>
+            <SelectTrigger className="mt-1" aria-label="Implementation tier"><SelectValue /></SelectTrigger>
+            <SelectContent>{(Object.keys(TIER_DEFAULTS) as ImplementationTier[]).map((t) => <SelectItem key={t} value={t}>{TIER_DEFAULTS[t].label}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <NumField label={`Setup fee (${c})`} value={i.setupFee} onChange={u("setupFee")} />
+          <NumField label={`Monthly fee (${c})`} value={i.monthlyFee} onChange={u("monthlyFee")} />
+        </div>
       </div>
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <Out strong label="Cost of inaction / year" value={m(r.costOfInaction)} />
-          <Out label="Hours saved / year" value={Math.round(r.hoursSaved).toLocaleString()} />
-          <Out label="Money saved / year" value={m(r.moneySaved)} />
-          <Out label="Net savings / year" value={m(r.netSavings)} />
-          <Out label="Net ROI" value={`${r.roiPct.toFixed(0)}%`} />
+          <Out strong label="Net savings / month" value={m(r.netMonthlySaving)} />
+          <Out label="Net savings / year" value={m(r.annualSaving)} />
           <Out label="Payback period" value={payback} />
+          <Out label="Current cost / month" value={m(r.currentMonthly)} />
+          <Out label="First-year ROI" value={`${r.firstYearRoiPct.toFixed(0)}%`} />
+          <Out label={i.mode === "hours" ? "Hours freed / month" : "Gross saving / month"} value={i.mode === "hours" ? Math.round(r.hoursFreedMonthly).toLocaleString() : m(r.grossMonthlySaving)} />
         </div>
-        <div className="h-64 rounded-lg border bg-card p-4">
-          <ResponsiveContainer>
-            <BarChart data={[{ n: "Annual cost", before: r.costOfInaction, after: r.afterCost }]}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="n" /><YAxis tickFormatter={(v) => `${(v / 1e6).toFixed(1)}M`} fontSize={11} />
+        <div className="card-surface h-72 p-4">
+          <p className="text-sm font-medium">Before vs after</p>
+          <ResponsiveContainer height="90%">
+            <BarChart data={chart}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} /><XAxis dataKey="n" fontSize={11} /><YAxis tickFormatter={short} fontSize={11} />
               <Tooltip formatter={(v) => m(Number(v))} /><Legend />
-              <Bar dataKey="before" name="Before" fill="var(--chart-4)" /><Bar dataKey="after" name="After" fill="var(--chart-1)" />
+              <Bar dataKey="before" name="Before" fill="var(--series-4)" radius={[4, 4, 0, 0]} /><Bar dataKey="after" name="After" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <PushToReport kind="roi" name="Manual reporting ROI" inputs={i} block={{
-          kind: "roi", name: "Manual reporting cost-savings", currency: c,
+        <PushToReport kind="roi" name="ROI & operational savings" inputs={{ ...i, tier }} block={{
+          kind: "roi", name: "ROI & operational savings", currency: c,
           rows: [
-            { label: "Cost of inaction / year", value: m(r.costOfInaction) }, { label: "Hours saved / year", value: Math.round(r.hoursSaved).toLocaleString() },
-            { label: "Money saved / year", value: m(r.moneySaved) }, { label: "Net ROI", value: `${r.roiPct.toFixed(0)}%` }, { label: "Payback", value: payback },
+            { label: "Cost basis", value: i.mode === "hours" ? `${i.headcount} people × ${i.hoursPerPersonMonth} h/month` : `${i.monthlyVolume.toLocaleString()} units × ${m(i.costPerUnit)}` },
+            { label: "Implementation tier", value: TIER_DEFAULTS[tier].label },
+            { label: "Target efficiency gain", value: `${i.efficiencyGainPct}%` },
+            { label: "Current cost / month", value: m(r.currentMonthly) },
+            { label: "Net savings / month", value: m(r.netMonthlySaving) },
+            { label: "Net savings / year", value: m(r.annualSaving) },
+            { label: "First-year ROI", value: `${r.firstYearRoiPct.toFixed(0)}%` },
+            { label: "Payback period", value: payback },
           ],
-          chart: [{ label: "Annual cost", a: r.costOfInaction, b: r.afterCost }], chartLabels: ["Before", "After"],
+          chart: chart.map((x) => ({ label: x.n, a: x.before, b: x.after })), chartLabels: ["Before", "After"],
         }} />
       </div>
     </div>
@@ -172,7 +219,8 @@ function ComplianceCalc() {
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [branches, setBranches] = useState(5);
   const r = complianceScore(answers, branches);
-  const tierCls = r.tier === "Low" ? "bg-success text-success-foreground" : r.tier === "Moderate" ? "bg-warning text-warning-foreground" : "bg-destructive text-destructive-foreground";
+  const tone = r.tier === "Low" ? "healthy" : r.tier === "Moderate" ? "warning" : "critical";
+  const prTone = (p: string) => (p === "Critical" ? "critical" : p === "High" ? "warning" : "healthy") as "critical" | "warning" | "healthy";
   return (
     <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-5 rounded-lg border bg-card p-5">
@@ -201,23 +249,33 @@ function ComplianceCalc() {
         <div className="rounded-lg border bg-sidebar p-5 text-white">
           <p className="text-xs uppercase opacity-70">Readiness score</p>
           <p className="font-display text-5xl font-semibold tabular">{r.score}<span className="text-xl opacity-60">/100</span></p>
-          <span className={`mt-2 inline-block rounded px-2 py-1 text-xs font-semibold ${tierCls}`}>{r.tier} risk</span>
+          <div className="mt-2"><StatusBadge tone={tone}>{r.tier} risk</StatusBadge></div>
         </div>
         <div className="h-56 rounded-lg border bg-card p-3">
           <ResponsiveContainer>
             <BarChart data={r.domains} layout="vertical"><XAxis type="number" domain={[0, 100]} fontSize={11} /><YAxis type="category" dataKey="domain" width={120} fontSize={10} /><Tooltip /><Bar dataKey="score" fill="var(--chart-1)" /></BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="rounded-lg border bg-card p-4">
-          <h3 className="font-semibold">Top priority actions</h3>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{r.actions.map((a) => <li key={a.id}>{a.action}</li>)}</ol>
-          {r.actions.length === 0 && <p className="text-sm text-muted-foreground">No gaps found.</p>}
+        <div className="card-surface p-4">
+          <h3 className="font-semibold">Prioritized gaps & remediation <span className="text-sm font-normal text-muted-foreground tabular">({r.gaps.length})</span></h3>
+          {r.gaps.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No gaps found.</p> : (
+            <ol className="mt-3 max-h-[28rem] space-y-3 overflow-y-auto pr-1 text-sm">
+              {r.gaps.map((g, n) => (
+                <li key={g.id} className="border-t pt-3 first:border-0 first:pt-0">
+                  <div className="flex items-start justify-between gap-2"><p className="min-w-0 font-medium"><span className="tabular text-muted-foreground">{n + 1}.</span> {g.action}</p><StatusBadge tone={prTone(g.priority)}>{g.priority}</StatusBadge></div>
+                  <p className="text-xs text-muted-foreground">{g.domain} · answered {g.answer}</p>
+                  <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">{g.steps.map((st) => <li key={st}>{st}</li>)}</ul>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
         <PushToReport kind="compliance" name="Compliance readiness" inputs={{ answers, branches }} block={{
           kind: "compliance", name: "Compliance readiness assessment", currency: "KES",
           rows: [{ label: "Readiness score", value: `${r.score}/100` }, { label: "Risk tier", value: `${r.tier} risk` },
             ...r.domains.map((d) => ({ label: d.domain, value: `${d.score}%` })),
-            ...r.actions.map((a, n) => ({ label: `Priority ${n + 1}`, value: a.action }))],
+            ...r.gaps.slice(0, 8).map((a, n) => ({ label: `${n + 1}. ${a.priority} · ${a.domain}`, value: `${a.action} — ${a.steps.join("; ")}` }))],
+          chart: r.domains.map((d) => ({ label: d.domain, a: d.score, b: 100 })), chartLabels: ["Score", "Target"],
         }} />
       </div>
     </div>
