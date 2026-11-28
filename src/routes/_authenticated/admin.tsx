@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   errorComponent: ({ error }) => (
     <AppShell title="Admin">
       <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
-        {error.message}
+        {error instanceof Error ? error.message : String(error)}
       </div>
     </AppShell>
   ),
