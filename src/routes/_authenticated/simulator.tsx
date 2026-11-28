@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
@@ -11,7 +11,7 @@ import { StatusBadge } from "@/components/brand-scope";
 import { PushToReport } from "@/components/push-to-report";
 import { useOrg } from "@/lib/org-context";
 import {
-  CURRENCIES, formatMoney, operationalRoi, marginScenario, complianceScore, TIER_DEFAULTS,
+  CURRENCIES, formatMoney, operationalRoi, marginScenario, complianceScore, TIER_DEFAULTS, KES_PER_UNIT, tierDefaults,
   type ImplementationTier, type OpsRoiInput,
   COMPLIANCE_DOMAINS, COMPLIANCE_ITEMS, type Answer, type Currency,
 } from "@/lib/calculators";
@@ -45,7 +45,7 @@ function NumField({ label, value, onChange }: { label: string; value: number; on
   return <div><Label>{label}</Label><Input type="number" className="mt-1 tabular" value={value} onChange={(e) => onChange(Number(e.target.value) || 0)} /></div>;
 }
 function Out({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return <div className={`rounded-lg border p-4 ${strong ? "bg-sidebar text-white" : "bg-card"}`}><p className="text-xs uppercase tracking-wide opacity-70">{label}</p><p className="mt-1 font-display text-2xl font-semibold tabular">{value}</p></div>;
+  return <div className={`rounded-lg border p-4 ${strong ? "bg-sidebar text-white" : "bg-card"}`}><p className="text-xs uppercase tracking-wide opacity-70">{label}</p><p className="mt-1 break-words font-display text-xl font-semibold tabular xl:text-2xl">{value}</p></div>;
 }
 
 function Simulator() {
@@ -64,9 +64,9 @@ function Simulator() {
       </div>
       <Tabs value={tab} onValueChange={(v) => navigate({ search: { tab: v } })}>
         <TabsList className="flex-wrap">
-          <TabsTrigger value="roi">ROI & operational savings</TabsTrigger>
-          <TabsTrigger value="compliance">Compliance self-audit</TabsTrigger>
-          <TabsTrigger value="margin">Margin & runway</TabsTrigger>
+          <TabsTrigger value="roi">Reporting ROI</TabsTrigger>
+          <TabsTrigger value="compliance">Compliance readiness</TabsTrigger>
+          <TabsTrigger value="margin">Multi-branch margin & runway</TabsTrigger>
         </TabsList>
         <TabsContent value="roi"><RoiCalc c={currency} /></TabsContent>
         <TabsContent value="margin"><MarginCalc c={currency} /></TabsContent>
@@ -78,9 +78,19 @@ function Simulator() {
 
 function RoiCalc({ c }: { c: Currency }) {
   const [tier, setTier] = useState<ImplementationTier>("growth");
-  const [i, set] = useState<OpsRoiInput>({ mode: "hours", headcount: 24, hoursPerPersonMonth: 40, hourlyCost: 1500, monthlyVolume: 12000, costPerUnit: 180, efficiencyGainPct: 35, setupFee: TIER_DEFAULTS.growth.setupFee, monthlyFee: TIER_DEFAULTS.growth.monthlyFee });
+  const [i, set] = useState<OpsRoiInput>({ mode: "hours", headcount: 24, hoursPerPersonMonth: 40, hourlyCost: 1500, monthlyVolume: 12000, costPerUnit: 180, efficiencyGainPct: 35, ...tierDefaults("growth", c) });
   const u = (k: keyof OpsRoiInput) => (v: number) => set({ ...i, [k]: v });
-  const pickTier = (t: ImplementationTier) => { setTier(t); set({ ...i, setupFee: TIER_DEFAULTS[t].setupFee, monthlyFee: TIER_DEFAULTS[t].monthlyFee }); };
+  const pickTier = (t: ImplementationTier) => { setTier(t); set({ ...i, ...tierDefaults(t, c) }); };
+  // Switching currency rescales the tier defaults (and the money inputs) from the KES baseline.
+  const prevC = useRef(c);
+  useEffect(() => {
+    if (prevC.current === c) return;
+    const k = KES_PER_UNIT[prevC.current] / KES_PER_UNIT[c];
+    prevC.current = c;
+    set((p) => ({ ...p, ...tierDefaults(tier, c), hourlyCost: Math.max(1, Math.round(p.hourlyCost * k)), costPerUnit: +(p.costPerUnit * k).toFixed(2) }));
+  }, [c, tier]);
+  const d = tierDefaults(tier, c);
+  const overridden = i.setupFee !== d.setupFee || i.monthlyFee !== d.monthlyFee;
   const r = operationalRoi(i);
   const m = (v: number) => formatMoney(v, c);
   const payback = Number.isFinite(r.paybackMonths) ? `${r.paybackMonths.toFixed(1)} months` : "Not reached";
@@ -119,6 +129,10 @@ function RoiCalc({ c }: { c: Currency }) {
           <NumField label={`Setup fee (${c})`} value={i.setupFee} onChange={u("setupFee")} />
           <NumField label={`Monthly fee (${c})`} value={i.monthlyFee} onChange={u("monthlyFee")} />
         </div>
+        <p className="text-xs text-muted-foreground">
+          {TIER_DEFAULTS[tier].label} default: {formatMoney(d.setupFee, c)} setup + {formatMoney(d.monthlyFee, c)}/month{c !== "KES" && " (≈130 KES = 1 USD)"}.
+          {overridden && <> Custom quote. <button className="underline" onClick={() => set({ ...i, ...d })}>Reset to tier default</button></>}
+        </p>
       </div>
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -143,7 +157,9 @@ function RoiCalc({ c }: { c: Currency }) {
           kind: "roi", name: "ROI & operational savings", currency: c,
           rows: [
             { label: "Cost basis", value: i.mode === "hours" ? `${i.headcount} people × ${i.hoursPerPersonMonth} h/month` : `${i.monthlyVolume.toLocaleString()} units × ${m(i.costPerUnit)}` },
-            { label: "Implementation tier", value: TIER_DEFAULTS[tier].label },
+            { label: "Implementation tier", value: `${TIER_DEFAULTS[tier].label}${overridden ? " (custom quote)" : ""}` },
+            { label: "Setup fee", value: m(i.setupFee) },
+            { label: "Monthly fee", value: m(i.monthlyFee) },
             { label: "Target efficiency gain", value: `${i.efficiencyGainPct}%` },
             { label: "Current cost / month", value: m(r.currentMonthly) },
             { label: "Net savings / month", value: m(r.netMonthlySaving) },

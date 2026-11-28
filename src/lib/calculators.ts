@@ -44,12 +44,25 @@ export function reportingRoi(i: RoiInput) {
 
 /* 1b. Operational savings ROI (volume/headcount based) */
 export type ImplementationTier = "starter" | "growth" | "enterprise";
-/** Default implementation fees per tier, in KES. Editable in the UI. */
+/** Default implementation fees per tier, in KES. Overridable in the calculator. */
 export const TIER_DEFAULTS: Record<ImplementationTier, { label: string; setupFee: number; monthlyFee: number }> = {
-  starter: { label: "Starter", setupFee: 150_000, monthlyFee: 60_000 },
-  growth: { label: "Growth", setupFee: 350_000, monthlyFee: 150_000 },
-  enterprise: { label: "Enterprise", setupFee: 900_000, monthlyFee: 400_000 },
+  starter: { label: "Starter", setupFee: 75_000, monthlyFee: 15_000 },
+  growth: { label: "Growth", setupFee: 180_000, monthlyFee: 35_000 },
+  enterprise: { label: "Enterprise", setupFee: 350_000, monthlyFee: 65_000 },
 };
+/** Approximate KES per unit of currency for quoting defaults only (baseline 130 KES = 1 USD). Not live FX. */
+export const KES_PER_UNIT: Record<Currency, number> = { KES: 1, USD: 130, GBP: 165, EUR: 140 };
+/** Converts a KES amount to a "nice" rounded quote in another currency. */
+export function scaleFromKes(kes: number, c: Currency) {
+  if (c === "KES") return kes;
+  const v = kes / KES_PER_UNIT[c];
+  const step = v >= 1000 ? 50 : v >= 100 ? 5 : 1;
+  return Math.round(v / step) * step;
+}
+export function tierDefaults(t: ImplementationTier, c: Currency) {
+  const d = TIER_DEFAULTS[t];
+  return { setupFee: scaleFromKes(d.setupFee, c), monthlyFee: scaleFromKes(d.monthlyFee, c) };
+}
 export interface OpsRoiInput {
   mode: "hours" | "unit";
   headcount: number;

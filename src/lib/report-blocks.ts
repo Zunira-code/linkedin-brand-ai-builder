@@ -6,7 +6,7 @@ export type ReportBlock =
   | { id: string; type: "kpis" }
   | { id: string; type: "revenue_chart" }
   | { id: string; type: "callouts" }
-  | { id: string; type: "scenario"; kind: string; name: string; currency: string; rows: { label: string; value: string }[]; chart?: { label: string; a: number; b: number }[]; chartLabels?: [string, string] };
+  | { id: string; type: "scenario"; kind: string; name: string; currency: string; rows: { label: string; value: string }[]; chart?: { label: string; a: number; b: number }[]; chartLabels?: [string, string]; inputs?: Record<string, unknown>; createdAt?: string };
 
 export function newId() { return Math.random().toString(36).slice(2, 10); }
 
@@ -15,14 +15,15 @@ export async function pushScenarioToReport(opts: {
   orgId: string; userId: string; reportId: string; kind: string; name: string; currency: string;
   inputs: Record<string, unknown>; block: Omit<Extract<ReportBlock, { type: "scenario" }>, "id" | "type">;
 }) {
-  await supabase.from("scenarios").insert({
+  const sc = await supabase.from("scenarios").insert({
     organization_id: opts.orgId, created_by: opts.userId, kind: opts.kind, name: opts.name, currency: opts.currency,
     inputs: opts.inputs as Json, outputs: opts.block.rows as unknown as Json,
   });
-  const block: ReportBlock = { id: newId(), type: "scenario", ...opts.block };
+  if (sc.error) throw sc.error;
+  const block: ReportBlock = { id: newId(), type: "scenario", ...opts.block, inputs: opts.inputs, createdAt: new Date().toISOString() };
   if (opts.reportId === "new") {
     const { data, error } = await supabase.from("reports").insert({
-      organization_id: opts.orgId, created_by: opts.userId, title: opts.name,
+      organization_id: opts.orgId, created_by: opts.userId, title: `${opts.name} draft`,
       blocks: [{ id: newId(), type: "kpis" }, block] as unknown as Json,
     }).select("id").single();
     if (error) throw error;

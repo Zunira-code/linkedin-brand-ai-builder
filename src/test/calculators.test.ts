@@ -86,3 +86,18 @@ describe("operational savings ROI", () => {
     expect(gapPriority(1, "no")).toBe("Medium");
   });
 });
+
+import { TIER_DEFAULTS, tierDefaults } from "@/lib/calculators";
+describe("tier fee defaults", () => {
+  it("uses the agreed KES prices", () => {
+    expect(TIER_DEFAULTS.starter).toMatchObject({ setupFee: 75_000, monthlyFee: 15_000 });
+    expect(TIER_DEFAULTS.growth).toMatchObject({ setupFee: 180_000, monthlyFee: 35_000 });
+    expect(TIER_DEFAULTS.enterprise).toMatchObject({ setupFee: 350_000, monthlyFee: 65_000 });
+  });
+  it("scales to USD at ~130 KES per USD", () => {
+    const g = tierDefaults("growth", "USD");
+    expect(g.setupFee).toBeCloseTo(180_000 / 130, -2);
+    expect(g.monthlyFee).toBeCloseTo(35_000 / 130, -1);
+    expect(tierDefaults("starter", "KES").setupFee).toBe(75_000);
+  });
+});

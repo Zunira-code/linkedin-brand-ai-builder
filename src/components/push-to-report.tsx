@@ -24,10 +24,16 @@ export function PushToReport(props: { kind: string; name: string; inputs: Record
     setBusy(true);
     try {
       const id = await pushScenarioToReport({ orgId: org!.id, userId, reportId: target, currency: props.block.currency, ...props });
-      toast.success("Simulation sent to report draft");
-      navigate({ to: "/reports/$reportId", params: { reportId: id } });
+      const title = target === "new" ? "a new report draft" : `“${reports.data?.find((r) => r.id === target)?.title ?? "report draft"}”`;
+      toast.success(`${props.name} sent to ${title}`, {
+        description: "Inputs and results were saved to the draft.",
+        action: { label: "View draft", onClick: () => navigate({ to: "/reports/$reportId", params: { reportId: id } }) },
+        duration: 8000,
+      });
+      setTarget(id);
+      await reports.refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not add to report");
+      toast.error("Could not send to report draft", { description: e instanceof Error ? e.message : undefined });
     } finally { setBusy(false); }
   }
   return (
