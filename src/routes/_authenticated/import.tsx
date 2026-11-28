@@ -115,8 +115,8 @@ function ImportPage() {
     for (let i = 0; i < good.length && !err; i += 500) {
       const chunk = good.slice(i, i + 500);
       const res = target === "monthly_metrics"
-        ? await supabase.from("monthly_metrics").upsert(chunk as never, { onConflict: "branch_id,period" })
-        : await supabase.from("receivables").upsert(chunk as never, { onConflict: "organization_id,invoice_no" });
+        ? await supabase.from("monthly_metrics").upsert(chunk as never, { onConflict: "branch_id,period", defaultToNull: false })
+        : await supabase.from("receivables").upsert(chunk as never, { onConflict: "organization_id,invoice_no", defaultToNull: false });
       if (res.error) err = res.error.message; else saved += chunk.length;
     }
     const flaggedSaved = rowsToCommit(checked, excluded).filter((r) => r.flags.length).length;
