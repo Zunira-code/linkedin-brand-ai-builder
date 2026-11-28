@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Mail } from "lucide-react";
+import { ArrowLeft, Linkedin, Mail } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import portrait from "@/assets/zunira-yusuf-white.png.asset.json";
@@ -40,6 +40,11 @@ function OurTeamPage() {
           <div className="border-t pt-6">
             <h2 className="font-display text-3xl font-semibold">Zunira Yusuf</h2>
             <p className="mt-2 text-base font-medium text-primary">Founder &amp; CEO</p>
+            <Button asChild size="lg" className="mt-5 w-full text-base">
+              <a href="https://www.linkedin.com/in/zunira-yusuf-b802713a4" target="_blank" rel="noopener noreferrer" aria-label="Connect with Zunira Yusuf on LinkedIn (opens in a new tab)">
+                <Linkedin aria-hidden="true" />Connect on LinkedIn
+              </a>
+            </Button>
             <Button asChild variant="link" className="mt-4 h-auto max-w-full justify-start whitespace-normal p-0 text-base">
               <a href="mailto:linkedin@mywork.co.ke"><Mail aria-hidden="true" /><span className="break-all">linkedin@mywork.co.ke</span></a>
             </Button>
