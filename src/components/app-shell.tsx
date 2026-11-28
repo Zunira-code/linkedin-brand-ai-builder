@@ -45,7 +45,7 @@ function NavSidebar() {
   return (
     <Sidebar collapsible="icon" className="no-print">
       <SidebarHeader className="px-3 py-4">
-        {collapsed ? <BrandMark className="text-sidebar-primary [&>span:last-child]:hidden" /> : <BrandMark className="text-sidebar-primary" />}
+        {collapsed ? <BrandMark compact /> : <BrandMark className="text-sidebar-primary" />}
       </SidebarHeader>
       <SidebarContent>
         {all.map((sec) => {
