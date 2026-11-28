@@ -1,66 +1,93 @@
+# Corporate Command Center — Implementation Blueprint
 
-# LinkedIn Brand Builder — v1 Plan
+A multi-tenant platform where each client organization sees only its own branches, KPIs, simulations, imported data and branded reports. It replaces the current public site and app screens (the scope of removal to be confirmed).
 
-A Taplio-inspired (not a clone) LinkedIn growth workspace with AI post generation, a content calendar, a viral posts library, and personal analytics. Built on TanStack Start + Lovable Cloud (auth + DB) + Lovable AI + the LinkedIn connector.
-
-## What you get in v1
-
-1. **Landing page** — hero, feature grid, pricing-style CTA, marketing footer. Taplio-inspired visual language (deep indigo + electric violet accents, clean SaaS sidebar app once signed in). No copied assets or copy.
-2. **Auth** — email/password + Google (Lovable Cloud managed). Public `/`, everything else under `_authenticated/`.
-3. **App shell** — left sidebar (Dashboard, Post generator, Calendar, Inspiration, Analytics, Settings), top bar with LinkedIn connection status and user menu.
-4. **AI Post Generator** — form (topic, tone, format: story/list/hook+insight/carousel-outline, length). Streams a draft via Lovable AI (`google/gemini-3-flash-preview`). Actions: regenerate, edit, save as draft, schedule, "post now" (real if LinkedIn connected).
-5. **Content Calendar** — month/week grid of scheduled posts (drag-free MVP: click date → pick draft → set time). A cron-style server route (`/api/public/cron/publish-due`) publishes due posts to LinkedIn via the connector.
-6. **Viral Posts Inspiration Library** — seeded set of ~30 high-performing post *patterns* (original text, no scraped copyrighted content) categorized by hook type; "Remix with AI" opens the generator prefilled.
-7. **Personal Brand Analytics** — pulls the connected member's profile + recent posts via LinkedIn (`/v2/userinfo`, `/rest/posts`). Shows followers, post count, and per-post engagement where the API returns it; falls back to "connect LinkedIn to see live data".
-8. **Settings** — connect/disconnect LinkedIn, brand voice (saved system-prompt snippet used by the generator), timezone.
-
-## Tech shape
-
-- **Server functions** (`src/lib/*.functions.ts`) for all DB + AI + LinkedIn calls, gated by `requireSupabaseAuth`.
-- **Server route** `src/routes/api/public/cron/publish-due.ts` with a shared-secret header for the scheduler.
-- **LinkedIn** via Lovable connector gateway (`https://connector-gateway.lovable.dev/linkedin/...`) — never direct.
-- **AI** via `@ai-sdk/openai-compatible` → Lovable AI Gateway helper in `src/lib/ai-gateway.server.ts`. Chat streaming route at `src/routes/api/chat.ts` for the generator.
-
-## Database (Lovable Cloud / Supabase, RLS on every table)
+## 1. Tenancy model
 
 ```text
-profiles(id uuid pk → auth.users, display_name, avatar_url, brand_voice text, timezone text, linkedin_urn text)
-posts(id, user_id, content text, format text, status enum[draft|scheduled|posted|failed],
-      scheduled_at timestamptz null, posted_at timestamptz null, linkedin_urn text null,
-      created_at, updated_at)
-inspiration_templates(id, category, hook_type, template_text, seeded bool)  -- public read
-post_metrics(post_id pk, impressions int, likes int, comments int, shares int, fetched_at)
+Platform (you, super admin)
+ └── Organization (client tenant, own brand profile)
+      ├── Branches (Nairobi HQ, Mombasa, ...)
+      └── Members (user + role + optional branch scope)
+           Admin          – full org control, billing, brand, users
+           Executive      – read all branches, run simulator, build reports
+           Branch Manager – read/write own branch(es) only
+           Analyst        – import data, build reports, read assigned branches
 ```
 
-Owner-scoped SELECT/INSERT/UPDATE/DELETE for `posts`, `profiles`, `post_metrics`. Public `TO anon` SELECT on `inspiration_templates`. Auto-create `profiles` row on signup via trigger.
+- One user can belong to several organizations; an org switcher sits in the header.
+- Invites by email; role and branch scope set at invite time.
+- Demo organization is a real, isolated tenant flagged `is_demo`, so demo data never mixes with live data.
 
-## Secrets
+## 2. Data & security
 
-- `LOVABLE_API_KEY` (auto)
-- `LINKEDIN_API_KEY` (auto, from connector)
-- `CRON_SECRET` (generated, used by the publish-due route)
+Core tables (all carry `organization_id`; branch-level tables also carry `branch_id`):
 
-## What's mocked in v1 vs real
+```text
+organizations, branches, org_members(user_id, org_id, role), member_branches
+brand_profiles (logos light/dark, colors, header/footer/disclaimer)
+kpi_targets, revenue_entries, receivables, cash_positions, workforce_metrics, ops_metrics
+import_jobs, import_rows (staging), column_mappings (saved templates)
+scenarios (inputs + outputs JSON), reports, report_blocks
+anomalies (variance callouts), audit_log
+```
 
-- **Real**: auth, DB persistence, AI generation, LinkedIn profile fetch, LinkedIn post publishing (immediate + via scheduler when due), LinkedIn `/rest/posts` list.
-- **Best-effort**: per-post metrics — LinkedIn's `/rest/posts` returns limited engagement without extra scopes; shown when present, otherwise the card says "metrics unavailable for this post".
-- **Not in v1**: carousel image generation, comment auto-reply, team/multi-account, CSV export, A/B testing, chrome extension.
+Security rules:
+- RLS on every table, policies `TO authenticated` only.
+- Security-definer helpers: `user_org_ids()`, `org_role(org_id)`, `user_branch_ids(org_id)`; policies compare `organization_id in (select user_org_ids())`, plus branch filter for Branch Managers / scoped Analysts.
+- Roles live in `org_members`, never on profiles; role changes only by org Admins.
+- Writes that matter (commit import, invite, role change, export) go through authenticated server functions that re-check role server-side.
+- Storage: per-org folders (`{org_id}/...`) with policies mirroring table access; logos via signed URLs.
+- Audit log for imports, role changes and report exports.
 
-## Design
+## 3. Modules
 
-Dark-friendly SaaS look: deep indigo `#0F1226` surfaces, violet `#7C5CFF` primary, mint `#3DDC97` success accent, warm off-white text. Display font: Space Grotesk. Body: Inter. Rounded 12px cards, subtle grid background on the marketing page, dense but airy app views. All tokens in `src/styles.css` (oklch). Framer-motion on hero + card entrances only — restrained.
+**Executive Command Center**
+- KPI cards: revenue vs. target, gross margin, overdue receivables (aging 30/60/90+), cash runway (months), headcount, utilization, ops throughput.
+- Filters: date range, branch(es), region, metric — kept in the URL so views are shareable.
+- Drill-down: org → branch → period → underlying rows.
+- Variance callouts: rule-based flags (e.g. >10% below target, receivables spike, runway < 3 months) plus an AI one-paragraph summary of the top movements.
 
-## Build order
+**Simulator / ROI & Compliance Calculator**
+- Sliders and toggles for inputs (pricing, headcount, cost lines, compliance controls).
+- Live scoring: ROI, payback period, NPV, compliance risk score (weighted controls).
+- Save scenarios, compare side by side, "Send to report" adds the scenario as a report block.
+- Calculation formulas kept in one tested module.
 
-1. Enable Lovable Cloud, connect LinkedIn, generate `CRON_SECRET`.
-2. DB migration (tables, RLS, grants, profile trigger, seed inspiration templates).
-3. Design tokens + shell layout + auth pages.
-4. Landing page.
-5. AI generator (streaming chat route + UI).
-6. Drafts + calendar + publish-now + scheduled publish route.
-7. Inspiration library + "remix" hand-off.
-8. Analytics page.
-9. Settings + brand voice wiring.
-10. SEO (sitemap, robots, llms.txt, per-route metadata).
+**Data Ingestion & Normalization**
+- Upload CSV or JSON → auto-detect columns → map to target fields (save mapping as template).
+- Validation: types, required fields, date/currency formats, unknown branches.
+- Flags: duplicates (by key fields), outliers vs. history.
+- Clean preview with row-level errors; commit is all-or-nothing into live tables.
 
-Ship v1, then iterate.
+**Brand Profile & Report Studio**
+- Logo upload (light and dark variants), primary/secondary/accent hex.
+- Automatic WCAG contrast check and suggested text color per background.
+- Custom header, footer, disclaimer.
+- Report builder: drag KPI blocks, charts, scenarios, text; live preview.
+- Print-accurate A4/Letter styling and PDF export.
+
+**Demo Mode**
+- Header toggle switches into a seeded demo organization (several branches, 12–24 months of realistic data).
+- Read-write sandbox that can be reset; live tenants untouched.
+
+## 4. Build order
+
+1. Tenancy, roles, invites, RLS helpers, org switcher.
+2. Data tables + Ingestion module (feeds everything else).
+3. Demo org seed.
+4. Executive Command Center.
+5. Simulator.
+6. Brand Profile + Report Studio + PDF export.
+7. Audit log, security scan, tests for formulas and access rules.
+
+## Technical details
+
+- Stack: existing TanStack Start app + Lovable Cloud (database, auth, storage, server functions).
+- Charts: Recharts. PDF: browser print stylesheet with optional server-side PDF later.
+- AI summaries via Lovable AI Gateway default model, server-side only.
+- Tests: formula unit tests (ROI, NPV, risk score, contrast), RLS cross-tenant isolation checks.
+
+## Open questions
+
+Being asked separately: fate of existing app, sign-up model, billing, currency, simulator focus.
