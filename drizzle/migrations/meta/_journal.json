@@ -36,6 +36,13 @@
       "when": 1795836889655,
       "tag": "0004_data_hub_receivables_and_import_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795837116664,
+      "tag": "0005_brand_report_studio",
+      "breakpoints": true
     }
   ]
 }

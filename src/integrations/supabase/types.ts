@@ -91,10 +91,13 @@ export type Database = {
           display_name: string | null
           logo_dark_path: string | null
           logo_light_path: string | null
+          org_subtitle: string | null
           organization_id: string
+          prepared_by: string | null
           primary_color: string
           report_footer: string | null
           report_header: string | null
+          report_title: string | null
           secondary_color: string
           updated_at: string
         }
@@ -104,10 +107,13 @@ export type Database = {
           display_name?: string | null
           logo_dark_path?: string | null
           logo_light_path?: string | null
+          org_subtitle?: string | null
           organization_id: string
+          prepared_by?: string | null
           primary_color?: string
           report_footer?: string | null
           report_header?: string | null
+          report_title?: string | null
           secondary_color?: string
           updated_at?: string
         }
@@ -117,10 +123,13 @@ export type Database = {
           display_name?: string | null
           logo_dark_path?: string | null
           logo_light_path?: string | null
+          org_subtitle?: string | null
           organization_id?: string
+          prepared_by?: string | null
           primary_color?: string
           report_footer?: string | null
           report_header?: string | null
+          report_title?: string | null
           secondary_color?: string
           updated_at?: string
         }
@@ -882,6 +891,7 @@ export type Database = {
           created_by: string
           id: string
           organization_id: string
+          settings: Json
           subtitle: string | null
           title: string
           updated_at: string
@@ -892,6 +902,7 @@ export type Database = {
           created_by: string
           id?: string
           organization_id: string
+          settings?: Json
           subtitle?: string | null
           title?: string
           updated_at?: string
@@ -902,6 +913,7 @@ export type Database = {
           created_by?: string
           id?: string
           organization_id?: string
+          settings?: Json
           subtitle?: string | null
           title?: string
           updated_at?: string
