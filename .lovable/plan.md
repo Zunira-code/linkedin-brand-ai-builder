@@ -1,6 +1,6 @@
 # Corporate Command Center — Implementation Blueprint
 
-A multi-tenant platform where each client organization sees only its own branches, KPIs, simulations, imported data and branded reports. It replaces the current public site and app screens (the scope of removal to be confirmed).
+A multi-tenant platform where each client organization sees only its own branches, KPIs, simulations, imported data and branded reports. It fully replaces the current Nia Studio site and all Postpilot screens, features and data tables.
 
 ## 1. Tenancy model
 
@@ -73,6 +73,7 @@ Security rules:
 
 ## 4. Build order
 
+0. Remove Nia Studio and Postpilot (pages, features, images, tables).
 1. Tenancy, roles, invites, RLS helpers, org switcher.
 2. Data tables + Ingestion module (feeds everything else).
 3. Demo org seed.
@@ -90,4 +91,4 @@ Security rules:
 
 ## Open questions
 
-Being asked separately: fate of existing app, sign-up model, billing, currency, simulator focus.
+Being asked separately: sign-up model, billing, currency, simulator focus.
