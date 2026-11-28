@@ -69,6 +69,31 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-border-strong: var(--border-strong);
+  --color-text-strong: var(--text-strong);
+  --color-text-subtle: var(--text-subtle);
+  --color-healthy: var(--healthy);
+  --color-healthy-soft: var(--healthy-soft);
+  --color-healthy-foreground: var(--healthy-foreground);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+  --color-caution-foreground: var(--caution-foreground);
+  --color-critical: var(--critical);
+  --color-critical-soft: var(--critical-soft);
+  --color-critical-foreground: var(--critical-foreground);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
+  --color-series-6: var(--series-6);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-on-primary: var(--brand-on-primary);
 }
 
 :root {
@@ -112,6 +137,41 @@
   --sidebar-accent-foreground: oklch(0.98 0.005 260);
   --sidebar-border: oklch(0.3 0.04 260);
   --sidebar-ring: oklch(0.72 0.11 175);
+
+  /* Surfaces, borders, text */
+  --surface: oklch(1 0 0);
+  --surface-raised: oklch(1 0 0);
+  --surface-sunken: oklch(0.965 0.006 85);
+  --border-strong: oklch(0.8 0.012 85);
+  --text-strong: oklch(0.17 0.04 260);
+  --text-subtle: oklch(0.58 0.025 260);
+
+  /* Status */
+  --healthy: oklch(0.55 0.13 150);
+  --healthy-soft: oklch(0.95 0.04 150);
+  --healthy-foreground: oklch(0.34 0.09 150);
+  --caution: oklch(0.75 0.15 70);
+  --caution-soft: oklch(0.96 0.05 80);
+  --caution-foreground: oklch(0.42 0.1 60);
+  --critical: oklch(0.56 0.2 25);
+  --critical-soft: oklch(0.95 0.03 25);
+  --critical-foreground: oklch(0.42 0.16 25);
+
+  /* Chart series */
+  --series-1: oklch(0.47 0.09 175);
+  --series-2: oklch(0.3 0.08 260);
+  --series-3: oklch(0.75 0.15 70);
+  --series-4: oklch(0.6 0.15 25);
+  --series-5: oklch(0.65 0.08 230);
+  --series-6: oklch(0.6 0.1 320);
+
+  /* Per-client brand defaults (overridden inline on .brand-scope containers) */
+  --brand-primary: oklch(0.47 0.09 175);
+  --brand-secondary: oklch(0.3 0.08 260);
+  --brand-accent: oklch(0.75 0.15 70);
+  --brand-on-primary: oklch(0.99 0 0);
+
+  --shadow-card: 0 1px 2px color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 
 @layer base {
@@ -125,10 +185,23 @@
 }
 
 @utility tabular { font-variant-numeric: tabular-nums; }
+@utility figure { font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.01em; }
+@utility card-surface { background-color: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-card); }
+@utility status-healthy { background-color: var(--healthy-soft); color: var(--healthy-foreground); }
+@utility status-warning { background-color: var(--caution-soft); color: var(--caution-foreground); }
+@utility status-critical { background-color: var(--critical-soft); color: var(--critical-foreground); }
+
+/* Brand variables are only meant to be read inside these containers */
+.brand-scope { isolation: isolate; }
+.brand-scope .brand-primary-bg { background-color: var(--brand-primary); color: var(--brand-on-primary); }
 
 @media print {
   @page { size: A4; margin: 14mm; }
   body { background: white; }
   .no-print { display: none !important; }
   .print-page { box-shadow: none !important; border: 0 !important; margin: 0 !important; width: auto !important; }
+}
+
+@layer base {
+  td, th, input[type="number"], output { font-variant-numeric: tabular-nums; }
 }

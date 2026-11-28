@@ -18,3 +18,5 @@
 - Formulas live in src/lib/calculators.ts, KPI rules in src/lib/kpis.ts, import parsing in src/lib/ingest.ts, all covered by src/test — keep them pure.
 - Reports store blocks as JSON snapshots; PDF export uses the browser print stylesheet (.no-print / .print-page).
 - Old Postpilot tables are deprecated (commented), not dropped.
+- Design tokens: status (healthy/caution/critical), series-1..6 and surface tokens live in src/styles.css; per-client --brand-* vars are set only via BrandScope (src/components/brand-scope.tsx) — keeps client branding out of the app chrome.
+- App shell top-bar branch/date filters write ?branch&months to /dashboard search — single URL source of truth for KPI filters.

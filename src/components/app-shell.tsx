@@ -1,77 +1,192 @@
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { BarChart3, Calculator, FileSpreadsheet, FileText, Palette, Users, ShieldCheck, LogOut } from "lucide-react";
+import { useEffect } from "react";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+  BarChart3, Calculator, ChevronDown, FileSpreadsheet, FileText, LayoutDashboard, LogOut, Palette,
+  ShieldCheck, Sparkles, Users, Building2, CalendarRange, MapPin,
+} from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
+} from "@/components/ui/sidebar";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrg } from "@/lib/org-context";
+import { useBranches } from "@/lib/org-data";
 
-const nav = [
-  { to: "/dashboard", label: "Command Center", icon: BarChart3 },
-  { to: "/simulator", label: "Simulator", icon: Calculator },
-  { to: "/import", label: "Data import", icon: FileSpreadsheet },
-  { to: "/reports", label: "Reports", icon: FileText },
-  { to: "/brand", label: "Brand profile", icon: Palette },
-  { to: "/team", label: "Team & branches", icon: Users },
-] as const;
+type Item = { to: string; label: string; icon: typeof BarChart3 };
+const sections: { title: string; items: Item[]; adminOnly?: boolean }[] = [
+  { title: "Executive Command Center", items: [{ to: "/dashboard", label: "Overview & KPIs", icon: LayoutDashboard }] },
+  { title: "Interactive Simulators", items: [{ to: "/simulator", label: "ROI, margin & compliance", icon: Calculator }] },
+  { title: "Data Hub", items: [{ to: "/import", label: "CSV / JSON import", icon: FileSpreadsheet }] },
+  { title: "Brand & Report Studio", items: [
+    { to: "/brand", label: "Brand profile", icon: Palette },
+    { to: "/reports", label: "Reports", icon: FileText },
+  ] },
+  { title: "Organization & Team", items: [{ to: "/team", label: "Team & branches", icon: Users }] },
+];
+
+const signOut = () => supabase.auth.signOut().then(() => window.location.replace("/auth"));
+
+function NavSidebar() {
+  const o = useOrg();
+  const { state } = useSidebar();
+  const collapsed = state === "collapsed";
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const all = o.isSuperAdmin
+    ? [...sections, { title: "Platform", items: [{ to: "/platform", label: "Platform admin", icon: ShieldCheck }] }]
+    : sections;
+  return (
+    <Sidebar collapsible="icon" className="no-print">
+      <SidebarHeader className="px-3 py-4">
+        {collapsed ? <BrandMark className="text-sidebar-primary [&>span:last-child]:hidden" /> : <BrandMark className="text-sidebar-primary" />}
+      </SidebarHeader>
+      <SidebarContent>
+        {all.map((sec) => {
+          const open = sec.items.some((i) => path.startsWith(i.to));
+          return (
+            <Collapsible key={sec.title} defaultOpen className="group/collapsible">
+              <SidebarGroup>
+                {!collapsed && (
+                  <SidebarGroupLabel asChild>
+                    <CollapsibleTrigger className={`flex w-full items-center justify-between text-[11px] uppercase tracking-wider ${open ? "text-sidebar-primary" : ""}`}>
+                      {sec.title}
+                      <ChevronDown className="h-3.5 w-3.5 transition-transform group-data-[state=closed]/collapsible:-rotate-90" />
+                    </CollapsibleTrigger>
+                  </SidebarGroupLabel>
+                )}
+                <CollapsibleContent>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {sec.items.map((i) => (
+                        <SidebarMenuItem key={i.to}>
+                          <SidebarMenuButton asChild isActive={path.startsWith(i.to)} tooltip={i.label}>
+                            <Link to={i.to}><i.icon className="h-4 w-4" /><span>{i.label}</span></Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </CollapsibleContent>
+              </SidebarGroup>
+            </Collapsible>
+          );
+        })}
+      </SidebarContent>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={signOut} tooltip="Sign out"><LogOut className="h-4 w-4" /><span>Sign out</span></SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+function TopBar() {
+  const o = useOrg();
+  const navigate = useNavigate();
+  const search = useRouterState({ select: (s) => s.location.search as Record<string, unknown> });
+  const branches = useBranches(o.org?.id ?? "");
+  const branch = typeof search["branch"] === "string" ? (search["branch"] as string) : "all";
+  const months = typeof search["months"] === "number" ? String(search["months"]) : "12";
+  const setFilter = (next: { branch?: string; months?: number }) =>
+    navigate({ to: "/dashboard", search: { branch: branch === "all" ? undefined : branch, months: Number(months), ...next } });
+  const initials = (o.email || "?").slice(0, 2).toUpperCase();
+
+  return (
+    <header className="no-print sticky top-0 z-20 border-b bg-surface/95 backdrop-blur">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 sm:gap-3">
+        <SidebarTrigger aria-label="Toggle navigation" />
+        <div className="flex min-w-0 items-center gap-2">
+          <Building2 className="h-4 w-4 shrink-0 text-text-subtle" />
+          {o.demoMode ? (
+            <span className="truncate text-sm font-medium">{o.org?.name}</span>
+          ) : o.orgs.length > 0 ? (
+            <Select value={o.org?.id ?? ""} onValueChange={o.setOrgId}>
+              <SelectTrigger className="h-9 w-48" aria-label="Client organization"><SelectValue placeholder="Choose organization" /></SelectTrigger>
+              <SelectContent>{o.orgs.map((x) => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}</SelectContent>
+            </Select>
+          ) : <span className="text-sm text-muted-foreground">No organization</span>}
+        </div>
+        <div className="hidden items-center gap-2 lg:flex">
+          <MapPin className="h-4 w-4 text-text-subtle" />
+          <Select value={branch} onValueChange={(v) => setFilter({ branch: v === "all" ? undefined : v })}>
+            <SelectTrigger className="h-9 w-44" aria-label="Branch filter"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All branches</SelectItem>
+              {(branches.data ?? []).map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <CalendarRange className="h-4 w-4 text-text-subtle" />
+          <Select value={months} onValueChange={(v) => setFilter({ months: Number(v) })}>
+            <SelectTrigger className="h-9 w-36" aria-label="Date range"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {[3, 6, 12, 18].map((m) => <SelectItem key={m} value={String(m)}>Last {m} months</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <label className={`flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium ${o.demoMode ? "status-warning border-caution" : "text-muted-foreground"}`}>
+            <Switch checked={o.demoMode} onCheckedChange={o.setDemoMode} aria-label="Demo sample data" />
+            <span className="hidden sm:inline">Demo Sample Data</span><span className="sm:hidden">Demo</span>
+          </label>
+          <Button asChild size="sm" className="hidden md:inline-flex">
+            <Link to="/reports"><Sparkles className="h-4 w-4" />Generate Branded Report</Link>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-xs font-semibold" aria-label="Profile menu">{initials}</DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuLabel className="font-normal">
+                <p className="truncate text-sm font-medium">{o.email}</p>
+                <p className="text-xs capitalize text-muted-foreground">{o.demoMode ? "Demo viewer" : (o.role ?? "member").replace("_", " ")}</p>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild><Link to="/reports">Generate Branded Report</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/team">Organization & team</Link></DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={signOut}><LogOut className="h-4 w-4" />Sign out</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </header>
+  );
+}
 
 export function AppShell() {
   const o = useOrg();
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  // Show complete sample data on first load when the user has no live organization yet.
+  useEffect(() => { if (!o.org && o.orgs.length === 0 && !o.demoMode) o.setDemoMode(true); }, [o]);
   return (
-    <div className="flex min-h-screen">
-      <aside className="no-print hidden w-60 shrink-0 flex-col bg-sidebar p-4 text-sidebar-foreground md:flex">
-        <BrandMark className="px-2 text-sidebar-primary" />
-        <nav className="mt-8 space-y-1">
-          {nav.map((n) => (
-            <Link key={n.to} to={n.to}
-              className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm ${path.startsWith(n.to) ? "bg-sidebar-accent text-white" : "hover:bg-sidebar-accent/60"}`}>
-              <n.icon className="h-4 w-4" />{n.label}
-            </Link>
-          ))}
-          {o.isSuperAdmin && (
-            <Link to="/platform" className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm ${path.startsWith("/platform") ? "bg-sidebar-accent text-white" : "hover:bg-sidebar-accent/60"}`}>
-              <ShieldCheck className="h-4 w-4" />Platform admin
-            </Link>
-          )}
-        </nav>
-        <div className="mt-auto space-y-2 px-2 text-xs">
-          <p className="truncate">{o.email}</p>
-          <button className="flex items-center gap-2 hover:text-white" onClick={() => supabase.auth.signOut().then(() => window.location.replace("/auth"))}>
-            <LogOut className="h-3 w-3" /> Sign out
-          </button>
-        </div>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print flex flex-wrap items-center gap-4 border-b bg-card px-6 py-3">
-          {o.demoMode ? (
-            <span className="rounded bg-warning px-2 py-1 text-xs font-semibold text-warning-foreground">DEMO · {o.org?.name}</span>
-          ) : o.orgs.length > 0 ? (
-            <Select value={o.org?.id ?? ""} onValueChange={o.setOrgId}>
-              <SelectTrigger className="w-64" aria-label="Organization"><SelectValue placeholder="Choose organization" /></SelectTrigger>
-              <SelectContent>{o.orgs.map((x) => <SelectItem key={x.id} value={x.id}>{x.name}</SelectItem>)}</SelectContent>
-            </Select>
-          ) : <span className="text-sm text-muted-foreground">No organization yet</span>}
-          {o.role && !o.demoMode && <span className="text-xs uppercase tracking-wide text-muted-foreground">{o.role.replace("_", " ")}</span>}
-          <label className="ml-auto flex items-center gap-2 text-sm">
-            <Switch checked={o.demoMode} onCheckedChange={o.setDemoMode} aria-label="Demo mode" /> Demo mode
-          </label>
-          <Button variant="ghost" size="sm" className="md:hidden" onClick={() => supabase.auth.signOut().then(() => window.location.replace("/auth"))}>Sign out</Button>
-        </header>
-        <nav className="no-print flex gap-2 overflow-x-auto border-b bg-card px-4 py-2 md:hidden">
-          {nav.map((n) => <Link key={n.to} to={n.to} className="whitespace-nowrap rounded px-2 py-1 text-sm">{n.label}</Link>)}
-        </nav>
-        <main className="min-w-0 flex-1 p-6">
-          {o.org ? <Outlet /> : (
-            <div className="mx-auto max-w-lg rounded-lg border bg-card p-8 text-center">
-              <h1 className="text-2xl font-semibold">You're not in an organization yet</h1>
-              <p className="mt-2 text-muted-foreground">Ask your administrator to invite you, or switch on Demo mode to explore with sample data.</p>
-              <Button className="mt-4" onClick={() => o.setDemoMode(true)}>Open demo</Button>
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full bg-background">
+        <NavSidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar />
+          {o.demoMode && (
+            <div className="no-print status-warning border-b border-caution/40 px-4 py-1.5 text-center text-xs font-medium">
+              Viewing demo sample data — no live client data is shown or changed.
             </div>
           )}
-        </main>
+          <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">
+            {o.org ? <Outlet /> : (
+              <div className="card-surface mx-auto max-w-lg p-8 text-center">
+                <h1 className="text-2xl font-semibold">You're not in an organization yet</h1>
+                <p className="mt-2 text-muted-foreground">Ask your administrator to invite you, or switch on demo sample data to explore.</p>
+                <Button className="mt-4" onClick={() => o.setDemoMode(true)}>Open demo</Button>
+              </div>
+            )}
+          </main>
+        </div>
       </div>
-    </div>
+    </SidebarProvider>
   );
 }
