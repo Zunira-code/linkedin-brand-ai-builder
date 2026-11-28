@@ -1,16 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
-import { bestTextColor } from "@/lib/calculators";
+import { brandVars, DEFAULT_BRAND, normalizeHex } from "@/lib/report-export";
 
 /** Scopes per-client brand CSS custom properties to a report or brand preview container. */
-export function BrandScope({ primary, secondary, accent, className = "", children }: {
-  primary?: string | null; secondary?: string | null; accent?: string | null; className?: string; children: ReactNode;
+export function BrandScope({ primary, secondary, accent, className = "", children, as: Tag = "div" }: {
+  primary?: string | null; secondary?: string | null; accent?: string | null; className?: string; children: ReactNode; as?: "div" | "article";
 }) {
-  const hex = (v?: string | null) => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
-  const style: Record<string, string> = {};
-  if (hex(primary)) { style["--brand-primary"] = primary!; style["--brand-on-primary"] = bestTextColor(primary!); }
-  if (hex(secondary)) style["--brand-secondary"] = secondary!;
-  if (hex(accent)) style["--brand-accent"] = accent!;
-  return <div className={`brand-scope ${className}`} style={style as CSSProperties}>{children}</div>;
+  const style = brandVars(normalizeHex(primary, DEFAULT_BRAND.primary), normalizeHex(secondary, DEFAULT_BRAND.secondary), normalizeHex(accent, DEFAULT_BRAND.accent));
+  return <Tag className={`brand-scope ${className}`} style={style as CSSProperties}>{children}</Tag>;
 }
 
 export type StatusTone = "healthy" | "warning" | "critical";

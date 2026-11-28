@@ -22,3 +22,4 @@
 - App shell top-bar branch/date filters write ?branch&months to /dashboard search — single URL source of truth for KPI filters.
 - KPI thresholds live as columns on organizations (defaults 35/45/10/20); kpis.ts takes them as a Thresholds param with DEFAULT_THRESHOLDS — keeps rules pure and per-tenant.
 - Data Hub: imports upsert in 500-row chunks, in-file duplicates are errors (upsert can't hit a row twice), existing-key matches are flags; flagged rows are user-excludable.
+- Reports: section toggles, commentary, prepared-by/date live in reports.settings (readSettings fills defaults); brand theming/contrast/CSV helpers in src/lib/report-export.ts. Print colour uses print-color-adjust only — the build adds the -webkit- prefix.

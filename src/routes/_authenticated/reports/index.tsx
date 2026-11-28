@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useOrg } from "@/lib/org-context";
-import { newId } from "@/lib/report-blocks";
+import { readSettings } from "@/lib/report-export";
 
 export const Route = createFileRoute("/_authenticated/reports/")({
   head: () => ({ meta: [{ title: "Reports — Meridian" }, { name: "description", content: "Branded client reports." }] }),
@@ -20,9 +20,10 @@ function Reports() {
     queryFn: async () => (await supabase.from("reports").select("id, title, updated_at").eq("organization_id", org!.id).order("updated_at", { ascending: false })).data ?? [],
   });
   async function create() {
+    const { data: bp } = await supabase.from("brand_profiles").select("report_title, org_subtitle, prepared_by").eq("organization_id", org!.id).maybeSingle();
     const { data, error } = await supabase.from("reports").insert({
-      organization_id: org!.id, created_by: userId, title: "Executive performance report",
-      blocks: [{ id: newId(), type: "kpis" }, { id: newId(), type: "revenue_chart" }, { id: newId(), type: "callouts" }] as unknown as Json,
+      organization_id: org!.id, created_by: userId, title: bp?.report_title || "Executive performance report", subtitle: bp?.org_subtitle ?? null,
+      blocks: [] as unknown as Json, settings: readSettings({}, bp?.prepared_by ?? "") as unknown as Json,
     }).select("id").single();
     if (error) { toast.error(error.message); return; }
     navigate({ to: "/reports/$reportId", params: { reportId: data.id } });
