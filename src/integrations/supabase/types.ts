@@ -569,27 +569,39 @@ export type Database = {
       }
       organizations: {
         Row: {
+          cost_critical_pct: number
+          cost_warning_pct: number
           created_at: string
           currency: string
           id: string
           is_demo: boolean
           name: string
+          revenue_critical_pct: number
+          revenue_watch_pct: number
           slug: string | null
         }
         Insert: {
+          cost_critical_pct?: number
+          cost_warning_pct?: number
           created_at?: string
           currency?: string
           id?: string
           is_demo?: boolean
           name: string
+          revenue_critical_pct?: number
+          revenue_watch_pct?: number
           slug?: string | null
         }
         Update: {
+          cost_critical_pct?: number
+          cost_warning_pct?: number
           created_at?: string
           currency?: string
           id?: string
           is_demo?: boolean
           name?: string
+          revenue_critical_pct?: number
+          revenue_watch_pct?: number
           slug?: string | null
         }
         Relationships: []

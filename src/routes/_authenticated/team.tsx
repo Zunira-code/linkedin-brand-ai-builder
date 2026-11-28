@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useOrg, type OrgRole } from "@/lib/org-context";
 import { useBranches } from "@/lib/org-data";
+import { ThresholdSettings } from "@/components/threshold-settings";
 import { inviteMember, removeMember, updateMember } from "@/lib/team.functions";
 
 export const Route = createFileRoute("/_authenticated/team")({
@@ -82,6 +83,8 @@ function TeamPage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-semibold">Team & branches</h1>
       {!isOrgAdmin && <p className="rounded-md bg-muted p-3 text-sm">{org!.is_demo ? "The demo organization is read-only." : "Only organization admins can manage the team and branches."}</p>}
+
+      <ThresholdSettings key={org!.id} />
 
       <section className="rounded-lg border bg-card p-5">
         <h2 className="text-lg font-semibold">Branches</h2>

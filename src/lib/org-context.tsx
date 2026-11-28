@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Currency } from "./calculators";
 
 export type OrgRole = "admin" | "executive" | "branch_manager" | "analyst";
-export interface OrgSummary { id: string; name: string; currency: Currency; is_demo: boolean }
+export interface OrgSummary { id: string; name: string; currency: Currency; is_demo: boolean; cost_warning_pct: number; cost_critical_pct: number; revenue_watch_pct: number; revenue_critical_pct: number }
 interface OrgCtx {
   userId: string;
   email: string;
@@ -31,7 +31,7 @@ export function OrgProvider({ userId, email, children }: { userId: string; email
     queryFn: async () => {
       const [mem, orgs, sa] = await Promise.all([
         supabase.from("org_members").select("organization_id, role").eq("user_id", userId),
-        supabase.from("organizations").select("id, name, currency, is_demo").order("name"),
+        supabase.from("organizations").select("id, name, currency, is_demo, cost_warning_pct, cost_critical_pct, revenue_watch_pct, revenue_critical_pct").order("name"),
         supabase.rpc("is_super_admin"),
       ]);
       if (mem.error) throw mem.error;

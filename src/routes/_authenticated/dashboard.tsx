@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useOrg } from "@/lib/org-context";
 import { useBranches, useMetrics, useReceivables } from "@/lib/org-data";
-import { agingBuckets, branchStatus, pctDelta, varianceCallouts, type MetricCategory, type MetricRow } from "@/lib/kpis";
+import { agingBuckets, branchStatus, pctDelta, varianceCallouts, type MetricCategory, type MetricRow, type Thresholds } from "@/lib/kpis";
 import { formatMoney } from "@/lib/calculators";
 import { newId } from "@/lib/report-blocks";
 
@@ -76,6 +76,8 @@ function Dashboard() {
   useEffect(() => { try { setIncluded(JSON.parse(localStorage.getItem(storeKey) ?? "[]")); } catch { setIncluded([]); } }, [storeKey]);
   const toggle = (id: string, on: boolean) => setIncluded((p) => { const n = on ? [...new Set([...p, id])] : p.filter((x) => x !== id); localStorage.setItem(storeKey, JSON.stringify(n)); return n; });
   const [busy, setBusy] = useState(false);
+  const th: Thresholds = { costWarningPct: Number(org!.cost_warning_pct), costCriticalPct: Number(org!.cost_critical_pct), revenueWatchPct: Number(org!.revenue_watch_pct), revenueCriticalPct: Number(org!.revenue_critical_pct) };
+  const thKey = `${th.costWarningPct}-${th.costCriticalPct}-${th.revenueWatchPct}-${th.revenueCriticalPct}`;
 
   const view = useMemo(() => {
     const bl = branches.data ?? [];
@@ -121,15 +123,15 @@ function Dashboard() {
         id: b.id, name: b.name, region: b.region as string | null, revenue: r, target: t, vsTarget,
         gm: r ? gp(l) / r * 100 : 0, overdue: od.overdue, d30: od.d30, d60: od.d60, d90: od.d90,
         util: u, headcount: sum(l, "headcount"),
-        status: branchStatus({ vsTargetPct: vsTarget, overdueRatio: r ? od.overdue / r : 0, utilization: u, costRatio }),
+        status: branchStatus({ vsTargetPct: vsTarget, overdueRatio: r ? od.overdue / r : 0, utilization: u, costRatio }, th),
       };
     });
     const odTotals: Record<string, number> = Object.fromEntries(Object.entries(overdueBy).map(([k, v]) => [k, v.overdue]));
-    const callouts = varianceCallouts(rows, name, odTotals);
+    const callouts = varianceCallouts(rows, name, odTotals, th);
     return { rev, tgt, gm, util, headcount, aging, agingPrev, series, byBranch, callouts, lastP, prevP,
       dRev: pctDelta(rev, prevRev), dGm: prevGm ? gm - prevGm : null, dUtil: prevUtil ? util - prevUtil : null,
       dHead: pctDelta(headcount, prevHead), dOverdue: pctDelta(aging.overdue, agingPrev.overdue) };
-  }, [metrics.data, recv.data, branches.data, branch, months]);
+  }, [metrics.data, recv.data, branches.data, branch, months, thKey]);
 
   const tableRows = useMemo(() => {
     const rank = { critical: 0, warning: 1, healthy: 2 };
@@ -175,7 +177,7 @@ function Dashboard() {
 
   const vs = view.tgt ? (view.rev / view.tgt - 1) * 100 : 0;
   const show = (c: MetricCategory) => cat === "all" || cat === c;
-  const th = (k: SortKey, label: string, right = true) => (
+  const colHead = (k: SortKey, label: string, right = true) => (
     <th className={`py-2 font-medium ${right ? "text-right" : "text-left"}`}>
       <button className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setSort((s) => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : -1 }))}>
         {label}{sort.k === k ? (sort.dir === 1 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />) : <ArrowUpDown className="h-3 w-3 opacity-40" />}
@@ -324,7 +326,7 @@ function Dashboard() {
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm tabular">
             <thead className="border-b text-xs uppercase text-muted-foreground">
-              <tr>{th("name", "Branch", false)}{show("financial") && <>{th("revenue", "Revenue")}{th("vsTarget", "vs target")}{th("gm", "GM %")}</>}{show("receivables") && th("overdue", "Overdue")}{show("workforce") && <>{th("util", "Utilisation")}{th("headcount", "Headcount")}</>}{th("status", "Status")}</tr>
+              <tr>{colHead("name", "Branch", false)}{show("financial") && <>{colHead("revenue", "Revenue")}{colHead("vsTarget", "vs target")}{colHead("gm", "GM %")}</>}{show("receivables") && colHead("overdue", "Overdue")}{show("workforce") && <>{colHead("util", "Utilisation")}{colHead("headcount", "Headcount")}</>}{colHead("status", "Status")}</tr>
             </thead>
             <tbody className="divide-y">
               {tableRows.map((b) => (
