@@ -43,6 +43,13 @@
       "when": 1795837116664,
       "tag": "0005_brand_report_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795837656814,
+      "tag": "0006_security_hardening",
+      "breakpoints": true
     }
   ]
 }
