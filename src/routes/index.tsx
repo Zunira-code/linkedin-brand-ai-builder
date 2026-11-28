@@ -40,7 +40,7 @@ function Landing() {
             Every branch, every number, one board-ready view.
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-sidebar-foreground">
-            Meridian consolidates multi-branch performance, models decisions before you make them, and turns the results into reports carrying your client's brand.
+            Meridian consolidates multi-branch performance, models financial and compliance decisions before you make them, and turns live data into executive reports carrying your organization's brand.
           </p>
           <div className="mt-8 flex gap-3">
             <Button asChild size="lg"><Link to="/auth">Sign in to your workspace</Link></Button>
