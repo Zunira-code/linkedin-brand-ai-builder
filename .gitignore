@@ -31,8 +31,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environment files containing secret keys
-.env
+# Local-only environment overrides (.env holds only public keys and must stay tracked for published builds)
 .env.local
 .env.*.local
 
