@@ -17,6 +17,7 @@ Platform (you, super admin)
 
 - One user can belong to several organizations; an org switcher sits in the header.
 - Only the platform super admin creates organizations and their first Admin; there is no public sign-up.
+- No in-app payments for now; clients are invoiced manually.
 - Invites by email; role and branch scope set at invite time.
 - Demo organization is a real, isolated tenant flagged `is_demo`, so demo data never mixes with live data.
 
@@ -92,4 +93,4 @@ Security rules:
 
 ## Open questions
 
-Being asked separately: billing, currency, simulator focus.
+Being asked separately: currency, simulator focus.
