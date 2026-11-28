@@ -68,7 +68,8 @@ export function readSettings(raw: unknown, preparedBy = ""): ReportSettings {
 }
 
 export interface SummaryRow { section: string; label: string; value: string }
-const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+const neutralize = (v: string) => (/^[=+\-@\t\r]/.test(v) && !/^[+-]?[\d.,\s]+%?$/.test(v) ? `'${v}` : v);
+export const csvCell = (raw: string) => { const v = neutralize(raw); return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
 export function summaryToCsv(rows: SummaryRow[]) {
   return ["section,label,value", ...rows.map((r) => [r.section, r.label, r.value].map(csvCell).join(","))].join("\n") + "\n";
 }

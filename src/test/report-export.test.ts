@@ -19,3 +19,9 @@ describe("report export & branding", () => {
     expect(summaryToCsv([{ section: "KPI", label: "Revenue, total", value: 'say "hi"' }])).toBe('section,label,value\nKPI,"Revenue, total","say ""hi"""\n');
   });
 });
+
+import { csvCell as cell } from "@/lib/report-export";
+describe("csv formula neutralization", () => {
+  it("prefixes formula-leading text", () => { expect(cell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)"); expect(cell("@SUM(A1)")).toBe("'@SUM(A1)"); });
+  it("keeps plain negative numbers", () => { expect(cell("-12.5%")).toBe("-12.5%"); });
+});

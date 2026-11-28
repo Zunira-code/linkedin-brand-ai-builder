@@ -50,6 +50,13 @@
       "when": 1795837656814,
       "tag": "0006_security_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795837929036,
+      "tag": "0007_revoke_access_on_member_removal",
+      "breakpoints": true
     }
   ]
 }

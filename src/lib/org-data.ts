@@ -41,8 +41,8 @@ export function useBrand(orgId: string) {
       const { data, error } = await supabase.from("brand_profiles").select("*").eq("organization_id", orgId).maybeSingle();
       if (error) throw error;
       let lightUrl: string | null = null, darkUrl: string | null = null;
-      if (data?.logo_light_path) lightUrl = (await supabase.storage.from("brand-assets").createSignedUrl(data.logo_light_path, 3600)).data?.signedUrl ?? null;
-      if (data?.logo_dark_path) darkUrl = (await supabase.storage.from("brand-assets").createSignedUrl(data.logo_dark_path, 3600)).data?.signedUrl ?? null;
+      if (data?.logo_light_path) lightUrl = (await supabase.storage.from("brand-assets").createSignedUrl(data.logo_light_path, 300)).data?.signedUrl ?? null;
+      if (data?.logo_dark_path) darkUrl = (await supabase.storage.from("brand-assets").createSignedUrl(data.logo_dark_path, 300)).data?.signedUrl ?? null;
       return { profile: data, lightUrl, darkUrl };
     },
   });
