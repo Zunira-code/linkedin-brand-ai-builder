@@ -46,6 +46,14 @@ function AuthPage() {
     if (error) toast.error(error.message);
   }
 
+  async function onForgot() {
+    if (!email) { toast.error("Enter your email first."); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    setBusy(false);
+    if (error) toast.error(error.message); else toast.success("If that account exists, a reset link is on its way to your inbox.");
+  }
+
   async function onGoogle() {
     setBusy(true);
     const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
@@ -63,6 +71,7 @@ function AuthPage() {
           <div><Label htmlFor="email">Email</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           <div><Label htmlFor="password">Password</Label><Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
           <Button type="submit" disabled={busy} className="w-full">{busy ? "Signing in…" : "Sign in"}</Button>
+          <button type="button" onClick={onForgot} disabled={busy} className="text-sm text-primary underline-offset-4 hover:underline">Forgot password?</button>
         </form>
         <Button variant="outline" className="mt-3 w-full" onClick={onGoogle} disabled={busy} type="button">Continue with Google</Button>
       </div>
