@@ -18,13 +18,25 @@ function ResetPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((e) => { if (e === "PASSWORD_RECOVERY") setReady(true); });
-    if (window.location.hash.includes("type=recovery")) setReady(true);
+    const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1));
+    const err = params.get("error_description");
+    if (err) setLinkError(err.replace(/\+/g, " "));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => { if (session) setReady(true); });
     supabase.auth.getSession().then(({ data }) => { if (data.session) setReady(true); });
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  async function onResend(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    setBusy(false);
+    if (error) toast.error(error.message); else toast.success("A new reset link is on its way. Open it in this same browser.");
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -44,7 +56,14 @@ function ResetPage() {
         <BrandMark />
         <h1 className="mt-6 text-2xl font-semibold">Set a new password</h1>
         {!ready ? (
-          <p className="mt-2 text-sm text-muted-foreground">Open this page from the reset link in your email.</p>
+          <form className="mt-4 space-y-4" onSubmit={onResend}>
+            <p className="text-sm text-muted-foreground">
+              {linkError ? `This reset link didn't work: ${linkError}. ` : "This page needs a valid reset link. "}
+              Request a new one below and use the newest email only — each link works once.
+            </p>
+            <div><Label htmlFor="em">Email</Label><Input id="em" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+            <Button type="submit" disabled={busy} className="w-full">{busy ? "Sending…" : "Send a new reset link"}</Button>
+          </form>
         ) : (
           <form className="mt-6 space-y-4" onSubmit={onSubmit}>
             <div><Label htmlFor="pw">New password</Label><Input id="pw" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
