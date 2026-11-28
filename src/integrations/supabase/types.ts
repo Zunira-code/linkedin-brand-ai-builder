@@ -183,34 +183,47 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          default_branch_id: string | null
           file_name: string | null
           id: string
           organization_id: string
           rows_committed: number
+          rows_flagged: number
           rows_skipped: number
           target: string
         }
         Insert: {
           created_at?: string
           created_by: string
+          default_branch_id?: string | null
           file_name?: string | null
           id?: string
           organization_id: string
           rows_committed?: number
+          rows_flagged?: number
           rows_skipped?: number
           target: string
         }
         Update: {
           created_at?: string
           created_by?: string
+          default_branch_id?: string | null
           file_name?: string | null
           id?: string
           organization_id?: string
           rows_committed?: number
+          rows_flagged?: number
           rows_skipped?: number
           target?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "import_jobs_default_branch_id_fkey"
+            columns: ["default_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "import_jobs_organization_id_fkey"
             columns: ["organization_id"]
@@ -478,6 +491,7 @@ export type Database = {
           organization_id: string
           overhead: number
           period: string
+          receivables_balance: number
           revenue: number
           revenue_target: number
           utilization_pct: number
@@ -493,6 +507,7 @@ export type Database = {
           organization_id: string
           overhead?: number
           period: string
+          receivables_balance?: number
           revenue?: number
           revenue_target?: number
           utilization_pct?: number
@@ -508,6 +523,7 @@ export type Database = {
           organization_id?: string
           overhead?: number
           period?: string
+          receivables_balance?: number
           revenue?: number
           revenue_target?: number
           utilization_pct?: number

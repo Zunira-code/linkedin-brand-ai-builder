@@ -29,6 +29,13 @@
       "when": 1795836018420,
       "tag": "0003_org_kpi_thresholds",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795836889655,
+      "tag": "0004_data_hub_receivables_and_import_stats",
+      "breakpoints": true
     }
   ]
 }
