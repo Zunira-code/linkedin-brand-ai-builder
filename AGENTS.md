@@ -8,3 +8,13 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+- Tenancy: every app table carries organization_id; RLS uses security-definer helpers (user_org_ids, admin_org_ids, visible_branch_ids, writable_branch_ids, demo_org_ids, is_super_admin) — keeps isolation in the database, not the UI.
+- Platform super admin = user_roles 'admin'; org roles live in org_members.role — never on profiles.
+- Member/org creation goes through src/lib/team.functions.ts (service role after server-side role check); org_members has no client write policies.
+- Public sign-up is disabled; accounts are created by admins with temporary passwords.
+- Demo org (is_demo) is readable by all signed-in users and its data is read-only; scenarios/reports in it are private to their creator.
+- Formulas live in src/lib/calculators.ts, KPI rules in src/lib/kpis.ts, import parsing in src/lib/ingest.ts, all covered by src/test — keep them pure.
+- Reports store blocks as JSON snapshots; PDF export uses the browser print stylesheet (.no-print / .print-page).
+- Old Postpilot tables are deprecated (commented), not dropped.

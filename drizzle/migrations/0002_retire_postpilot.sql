@@ -1,0 +1,12 @@
+SELECT cron.unschedule('postpilot-publish-due');
+COMMENT ON TABLE public.posts IS 'DEPRECATED: Postpilot retired, replaced by Command Center';
+COMMENT ON TABLE public.carousels IS 'DEPRECATED: Postpilot retired';
+COMMENT ON TABLE public.leads IS 'DEPRECATED: Postpilot retired';
+COMMENT ON TABLE public.lead_comments IS 'DEPRECATED: Postpilot retired';
+COMMENT ON TABLE public.voice_samples IS 'DEPRECATED: Postpilot retired';
+COMMENT ON TABLE public.linkedin_connections IS 'DEPRECATED: Postpilot retired';
+COMMENT ON TABLE public.inspiration_templates IS 'DEPRECATED: Postpilot retired';
+COMMENT ON TABLE public.profile_kit_items IS 'DEPRECATED: Postpilot retired';
+COMMENT ON TABLE public.post_metrics IS 'DEPRECATED: Postpilot retired';
+COMMENT ON TABLE public.linkedin_posts_metrics IS 'DEPRECATED: Postpilot retired';
+COMMENT ON TABLE public.linkedin_daily_metrics IS 'DEPRECATED: Postpilot retired';

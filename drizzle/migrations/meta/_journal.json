@@ -15,6 +15,13 @@
       "when": 1795834767732,
       "tag": "0001_brand_assets_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795835204763,
+      "tag": "0002_retire_postpilot",
+      "breakpoints": true
     }
   ]
 }

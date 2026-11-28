@@ -174,6 +174,6 @@ function Dashboard() {
   );
 }
 
-function sum<T extends Record<string, unknown>>(rows: T[], k: keyof T) {
+function sum<T>(rows: T[], k: keyof T) {
   return rows.reduce((a, r) => a + Number(r[k] ?? 0), 0);
 }
