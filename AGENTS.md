@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Public leadership profiles live at /our-team; /team remains protected organization management to keep public content separate from member administration.
 - Tenancy: every app table carries organization_id; RLS uses security-definer helpers (user_org_ids, admin_org_ids, visible_branch_ids, writable_branch_ids, demo_org_ids, is_super_admin) — keeps isolation in the database, not the UI.
 - Platform super admin = user_roles 'admin'; org roles live in org_members.role — never on profiles.
 - Member/org creation goes through src/lib/team.functions.ts (service role after server-side role check); org_members has no client write policies.

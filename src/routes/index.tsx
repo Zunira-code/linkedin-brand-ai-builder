@@ -32,7 +32,10 @@ function Landing() {
       <header className="bg-sidebar text-sidebar-foreground">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
           <BrandMark className="text-sidebar-primary" />
-          <Button asChild variant="secondary" size="sm"><Link to="/auth">Sign in</Link></Button>
+          <nav aria-label="Main navigation" className="flex items-center gap-3">
+            <Button asChild variant="ghost" size="sm"><Link to="/our-team">Team</Link></Button>
+            <Button asChild variant="secondary" size="sm"><Link to="/auth">Sign in</Link></Button>
+          </nav>
         </div>
         <div className="mx-auto max-w-6xl px-6 pb-24 pt-16">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-sidebar-primary">Corporate Command Center</p>
