@@ -56,6 +56,12 @@ function AuthPage() {
 
   async function onGoogle() {
     setBusy(true);
+    // On the user's own Supabase (e.g. Vercel), Google goes straight through Supabase Auth.
+    if (!String(import.meta.env.VITE_SUPABASE_URL ?? "").includes("qlesxvhajltpulixjwsw")) {
+      const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/auth" } });
+      if (error) { setBusy(false); toast.error(error.message); }
+      return;
+    }
     const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin + "/auth" });
     setBusy(false);
     if (result.error) toast.error(result.error.message ?? "Google sign-in failed.");

@@ -26,3 +26,4 @@
 - Reports: section toggles, commentary, prepared-by/date live in reports.settings (readSettings fills defaults); brand theming/contrast/CSV helpers in src/lib/report-export.ts. Print colour uses print-color-adjust only — the build adds the -webkit- prefix.
 - Security: privileged profile fields (is_approved, subscription_tier) are trigger-guarded; RLS helpers are not executable by anon; admin_get_user_id_by_email is service-role only — prevents self-escalation and email enumeration.
 - .env stays tracked in git (it holds only public keys); ignoring it makes published builds miss the backend URL and every page returns 500.
+- Google sign-in: auth.tsx uses Lovable's broker only when VITE_SUPABASE_URL is the Lovable Cloud project; any other Supabase (self-hosted Vercel deploy) uses supabase.auth.signInWithOAuth directly — lets the same code run on both.
