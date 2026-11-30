@@ -123,6 +123,7 @@ function ReportEditor() {
   function summaryRows(): SummaryRow[] {
     const rows: SummaryRow[] = [{ section: "Report", label: "Title", value: title }, { section: "Report", label: "Prepared by", value: settings.preparedBy }, { section: "Report", label: "Date", value: settings.reportDate }, { section: "Report", label: "Period", value: summary.lastP?.slice(0, 7) ?? "" }];
     if (S.commentary && settings.commentary) rows.push({ section: "Commentary", label: "Executive note", value: settings.commentary });
+    notes.forEach((n) => rows.push({ section: "Notes", label: n.heading, value: n.body }));
     if (S.kpis) kpis.forEach(([l, v]) => rows.push({ section: "KPI Summary", label: l, value: v }));
     if (S.callouts) summary.callouts.slice(0, 10).forEach((c) => rows.push({ section: "Anomalies & Risks", label: c.level === "high" ? "High" : "Medium", value: c.text }));
     if (S.branches) summary.byBranch.forEach((b) => rows.push({ section: "Branch Breakdown", label: b.name, value: `${formatMoney(b.revenue, cur)} | ${b.vs.toFixed(1)}% vs target | overdue ${formatMoney(b.overdue, cur)} | ${STATUS_LABEL[b.status]}` }));
@@ -172,6 +173,20 @@ function ReportEditor() {
             {S.commentary && <Textarea rows={5} value={settings.commentary} placeholder="Executive commentary for the board…" onChange={(e) => setS({ commentary: e.target.value })} aria-label="Executive commentary" />}
             {S.simulations && sims.length === 0 && <p className="text-xs text-muted-foreground">No simulations yet. Use "Send Simulation to Report Draft" in Interactive Simulators.</p>}
           </section>
+          {notes.length > 0 && (
+            <section className="card-surface space-y-3 p-4">
+              <h2 className="font-semibold">Notes</h2>
+              {notes.map((n) => (
+                <div key={n.id} className="space-y-2 border-b pb-3 last:border-0 last:pb-0">
+                  <div className="flex items-center gap-2">
+                    <Input value={n.heading} aria-label="Note heading" onChange={(e) => upd(blocks.map((x) => x.id === n.id ? { ...n, heading: e.target.value } : x))} />
+                    <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => upd(blocks.filter((x) => x.id !== n.id))} aria-label={`Remove ${n.heading}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+                  </div>
+                  <Textarea rows={4} value={n.body} aria-label="Note text" onChange={(e) => upd(blocks.map((x) => x.id === n.id ? { ...n, body: e.target.value } : x))} />
+                </div>
+              ))}
+            </section>
+          )}
           {sims.length > 0 && (
             <section className="card-surface space-y-2 p-4">
               <h2 className="font-semibold">Attached simulations</h2>
@@ -199,10 +214,10 @@ function ReportEditor() {
             <span>Report date {settings.reportDate ? new Date(settings.reportDate).toLocaleDateString() : "—"} · Data to {summary.lastP?.slice(0, 7) ?? "—"}</span>
           </div>
           <div className="space-y-8 px-10 py-8">
-            {S.commentary && (settings.commentary || notes.length > 0) && (
+            {((S.commentary && settings.commentary) || notes.length > 0) && (
               <section className="print-avoid-break border-l-4 brand-accent-border pl-4">
                 <h2 className="brand-primary-text font-display text-xl font-semibold">Executive commentary</h2>
-                {settings.commentary && <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{settings.commentary}</p>}
+                {S.commentary && settings.commentary && <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{settings.commentary}</p>}
                 {notes.map((n) => <div key={n.id} className="mt-3"><p className="text-sm font-semibold">{n.heading}</p><p className="whitespace-pre-wrap text-sm">{n.body}</p></div>)}
               </section>
             )}
