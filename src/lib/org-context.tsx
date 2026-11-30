@@ -26,7 +26,8 @@ export function useOrg() {
 }
 
 export function OrgProvider({ userId, email, children }: { userId: string; email: string; children: ReactNode }) {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
+    retry: 1,
     queryKey: ["org-context", userId],
     queryFn: async () => {
       const [mem, orgs, sa] = await Promise.all([
@@ -63,6 +64,16 @@ export function OrgProvider({ userId, email, children }: { userId: string; email
     };
   }, [data, demoMode, orgId, userId, email]);
 
+  if (error) return (
+    <div className="flex min-h-screen items-center justify-center p-6">
+      <div className="max-w-md space-y-3 text-center">
+        <h1 className="text-lg font-semibold">Couldn't load your workspace</h1>
+        <p className="text-sm text-muted-foreground">The app reached the backend but couldn't read your organizations. This usually means the database setup files haven't all been run.</p>
+        <p className="rounded bg-muted p-2 font-mono text-xs break-words">{error instanceof Error ? error.message : String((error as { message?: string })?.message ?? error)}</p>
+        <button className="text-sm text-primary underline" onClick={() => refetch()}>Try again</button>
+      </div>
+    </div>
+  );
   if (isLoading || !value) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading workspace…</div>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
