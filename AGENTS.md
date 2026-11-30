@@ -19,6 +19,7 @@
 - Formulas live in src/lib/calculators.ts, KPI rules in src/lib/kpis.ts, import parsing in src/lib/ingest.ts, all covered by src/test — keep them pure.
 - Reports store blocks as JSON snapshots; PDF export uses the browser print stylesheet (.no-print / .print-page).
 - Old Postpilot tables are deprecated (commented), not dropped.
+- Meridian's schema lives in drizzle/migrations (0000→0007, run oldest first); supabase/migrations is retired Nia Studio/Postpilot history and must never be replayed on a new project.
 - Design tokens: status (healthy/caution/critical), series-1..6 and surface tokens live in src/styles.css; per-client --brand-* vars are set only via BrandScope (src/components/brand-scope.tsx) — keeps client branding out of the app chrome.
 - App shell top-bar branch/date filters write ?branch&months to /dashboard search — single URL source of truth for KPI filters.
 - KPI thresholds live as columns on organizations (defaults 35/45/10/20); kpis.ts takes them as a Thresholds param with DEFAULT_THRESHOLDS — keeps rules pure and per-tenant.
