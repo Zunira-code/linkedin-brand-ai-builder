@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandScope } from "@/components/brand-scope";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useOrg } from "@/lib/org-context";
-import { useBrand, useBranches, useMetrics, useReceivables } from "@/lib/org-data";
+import { useBrand, useBranches, useCustomMetrics, useMetrics, useReceivables } from "@/lib/org-data";
+import { customByBranch, customMetricDefs, formatCustom, UNIT_LABEL } from "@/lib/custom-metrics";
 import { agingBuckets, branchStatus, varianceCallouts, type Thresholds } from "@/lib/kpis";
 import { bestTextColor, formatMoney, type Currency } from "@/lib/calculators";
 import type { ReportBlock } from "@/lib/report-blocks";
@@ -49,6 +51,7 @@ function ReportEditor() {
   const metrics = useMetrics(orgId);
   const recv = useReceivables(orgId);
   const branches = useBranches(orgId);
+  const customRows = useCustomMetrics(orgId);
   const p = brand.data?.profile;
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -103,6 +106,10 @@ function ReportEditor() {
   const sims = blocks.filter((b): b is Extract<ReportBlock, { type: "scenario" }> => b.type === "scenario");
   const notes = blocks.filter((b): b is Extract<ReportBlock, { type: "text" }> => b.type === "text");
   const S = settings.sections;
+  const customDefs = customMetricDefs(customRows.data ?? []);
+  const customBy = customByBranch(customRows.data ?? [], summary.lastP);
+  const shownCustom = customDefs.filter((d) => settings.customMetrics.includes(d.key));
+  const customText = (id: string) => shownCustom.map((d) => ` | ${d.label} ${formatCustom(customBy[id]?.[d.key], cur)}`).join("");
   const vsT = summary.tgt ? (summary.rev / summary.tgt - 1) * 100 : 0;
   const kpis: [string, string][] = [
     ["Revenue", formatMoney(summary.rev, cur)], ["vs target", `${vsT >= 0 ? "+" : ""}${vsT.toFixed(1)}%`],
@@ -126,14 +133,14 @@ function ReportEditor() {
     notes.forEach((n) => rows.push({ section: "Notes", label: n.heading, value: n.body }));
     if (S.kpis) kpis.forEach(([l, v]) => rows.push({ section: "KPI Summary", label: l, value: v }));
     if (S.callouts) summary.callouts.slice(0, 10).forEach((c) => rows.push({ section: "Anomalies & Risks", label: c.level === "high" ? "High" : "Medium", value: c.text }));
-    if (S.branches) summary.byBranch.forEach((b) => rows.push({ section: "Branch Breakdown", label: b.name, value: `${formatMoney(b.revenue, cur)} | ${b.vs.toFixed(1)}% vs target | overdue ${formatMoney(b.overdue, cur)} | ${STATUS_LABEL[b.status]}` }));
+    if (S.branches) summary.byBranch.forEach((b) => rows.push({ section: "Branch Breakdown", label: b.name, value: `${formatMoney(b.revenue, cur)} | ${b.vs.toFixed(1)}% vs target | overdue ${formatMoney(b.overdue, cur)} | ${STATUS_LABEL[b.status]}${customText(b.id)}` }));
     if (S.simulations) sims.forEach((s) => s.rows.forEach((r) => rows.push({ section: s.name, label: r.label, value: r.value })));
     return rows;
   }
   async function exportJson() {
     const payload = { title, subtitle, organization: p?.display_name ?? org!.name, preparedBy: settings.preparedBy, reportDate: settings.reportDate, currency: cur, period: summary.lastP, sections: S,
       commentary: S.commentary ? settings.commentary : undefined, kpis: S.kpis ? Object.fromEntries(kpis) : undefined,
-      callouts: S.callouts ? summary.callouts.slice(0, 10) : undefined, branches: S.branches ? summary.byBranch : undefined,
+      callouts: S.callouts ? summary.callouts.slice(0, 10) : undefined, branches: S.branches ? summary.byBranch.map((b) => ({ ...b, custom: Object.fromEntries(shownCustom.map((d) => [d.label, customBy[b.id]?.[d.key]?.value ?? null])) })) : undefined,
       simulations: S.simulations ? sims.map((s) => ({ name: s.name, kind: s.kind, currency: s.currency, results: s.rows, inputs: s.inputs })) : undefined };
     download(`${slug(title)}.json`, JSON.stringify(payload, null, 2), "application/json"); await log("json");
   }
@@ -173,6 +180,18 @@ function ReportEditor() {
             {S.commentary && <Textarea rows={5} value={settings.commentary} placeholder="Executive commentary for the board…" onChange={(e) => setS({ commentary: e.target.value })} aria-label="Executive commentary" />}
             {S.simulations && sims.length === 0 && <p className="text-xs text-muted-foreground">No simulations yet. Use "Send Simulation to Report Draft" in Interactive Simulators.</p>}
           </section>
+          {customDefs.length > 0 && (
+            <section className="card-surface space-y-3 p-4">
+              <div><h2 className="font-semibold">Custom client KPIs</h2><p className="text-xs text-muted-foreground">Tick the KPIs to add as columns in the Branch Breakdown table and the PDF.</p></div>
+              {customDefs.map((d) => (
+                <label key={d.key} className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={settings.customMetrics.includes(d.key)} onCheckedChange={(v) => setS({ customMetrics: v === true ? [...settings.customMetrics, d.key] : settings.customMetrics.filter((k) => k !== d.key) })} />
+                  <span className="min-w-0 flex-1 truncate">{d.label}</span><span className="shrink-0 text-xs text-muted-foreground">{UNIT_LABEL[d.unit]}</span>
+                </label>
+              ))}
+              {shownCustom.length > 0 && !S.branches && <p className="text-xs text-muted-foreground">Turn on "Branch Breakdown Table" to show them.</p>}
+            </section>
+          )}
           {notes.length > 0 && (
             <section className="card-surface space-y-3 p-4">
               <h2 className="font-semibold">Notes</h2>
@@ -256,9 +275,9 @@ function ReportEditor() {
               <section className="print-avoid-break">
                 <h2 className="brand-primary-text font-display text-xl font-semibold">Branch Breakdown</h2>
                 <table className="mt-2 w-full text-sm tabular">
-                  <thead><tr className="brand-primary-bg text-left text-[10px] uppercase"><th className="px-2 py-1.5">Branch</th><th className="px-2 text-right">Revenue</th><th className="px-2 text-right">vs target</th><th className="px-2 text-right">Overdue</th><th className="px-2 text-right">Utilisation</th><th className="px-2 text-right">Status</th></tr></thead>
+                  <thead><tr className="brand-primary-bg text-left text-[10px] uppercase"><th className="px-2 py-1.5">Branch</th><th className="px-2 text-right">Revenue</th><th className="px-2 text-right">vs target</th><th className="px-2 text-right">Overdue</th><th className="px-2 text-right">Utilisation</th>{shownCustom.map((d) => <th key={d.key} className="px-2 text-right">{d.label}</th>)}<th className="px-2 text-right">Status</th></tr></thead>
                   <tbody>{summary.byBranch.map((b) => (
-                    <tr key={b.id} className="border-b border-gray-200"><td className="px-2 py-1.5">{b.name}</td><td className="px-2 text-right">{formatMoney(b.revenue, cur)}</td><td className="px-2 text-right">{b.vs >= 0 ? "+" : ""}{b.vs.toFixed(1)}%</td><td className="px-2 text-right">{formatMoney(b.overdue, cur)}</td><td className="px-2 text-right">{b.util.toFixed(1)}%</td>
+                    <tr key={b.id} className="border-b border-gray-200"><td className="px-2 py-1.5">{b.name}</td><td className="px-2 text-right">{formatMoney(b.revenue, cur)}</td><td className="px-2 text-right">{b.vs >= 0 ? "+" : ""}{b.vs.toFixed(1)}%</td><td className="px-2 text-right">{formatMoney(b.overdue, cur)}</td><td className="px-2 text-right">{b.util.toFixed(1)}%</td>{shownCustom.map((d) => <td key={d.key} className="px-2 text-right">{formatCustom(customBy[b.id]?.[d.key], cur)}</td>)}
                       <td className="px-2 text-right"><span className={`rounded px-1.5 text-[10px] font-semibold ${b.status === "critical" ? "bg-[#FDE2E1] text-[#9B1C1C]" : b.status === "warning" ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#DCFCE7] text-[#166534]"}`}>{STATUS_LABEL[b.status]}</span></td></tr>
                   ))}</tbody>
                 </table>

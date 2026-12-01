@@ -488,11 +488,53 @@ export type Database = {
         }
         Relationships: []
       }
+      mapping_templates: {
+        Row: {
+          column_map: Json
+          created_at: string
+          custom_fields: Json
+          id: string
+          organization_id: string
+          target: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          column_map?: Json
+          created_at?: string
+          custom_fields?: Json
+          id?: string
+          organization_id: string
+          target: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          column_map?: Json
+          created_at?: string
+          custom_fields?: Json
+          id?: string
+          organization_id?: string
+          target?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mapping_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       monthly_metrics: {
         Row: {
           branch_id: string
           cash_balance: number
           created_at: string
+          custom_metrics: Json
           gross_margin_pct: number
           headcount: number
           id: string
@@ -509,6 +551,7 @@ export type Database = {
           branch_id: string
           cash_balance?: number
           created_at?: string
+          custom_metrics?: Json
           gross_margin_pct?: number
           headcount?: number
           id?: string
@@ -525,6 +568,7 @@ export type Database = {
           branch_id?: string
           cash_balance?: number
           created_at?: string
+          custom_metrics?: Json
           gross_margin_pct?: number
           headcount?: number
           id?: string

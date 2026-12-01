@@ -11,7 +11,8 @@ import { StatusBadge } from "@/components/brand-scope";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useOrg } from "@/lib/org-context";
-import { useBranches, useMetrics, useReceivables } from "@/lib/org-data";
+import { useBranches, useCustomMetrics, useMetrics, useReceivables } from "@/lib/org-data";
+import { customByBranch, customMetricDefs, formatCustom } from "@/lib/custom-metrics";
 import { agingBuckets, branchStatus, pctDelta, varianceCallouts, type MetricCategory, type MetricRow, type Thresholds } from "@/lib/kpis";
 import { formatMoney } from "@/lib/calculators";
 import { newId } from "@/lib/report-blocks";
@@ -69,6 +70,7 @@ function Dashboard() {
   const branches = useBranches(orgId);
   const metrics = useMetrics(orgId);
   const recv = useReceivables(orgId);
+  const customRows = useCustomMetrics(orgId);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: "revenue", dir: -1 });
   const storeKey = `cc:report-callouts:${orgId}`;
@@ -143,6 +145,8 @@ function Dashboard() {
     });
   }, [view.byBranch, q, sort]);
 
+  const customDefs = customMetricDefs(customRows.data ?? []);
+  const customBy = customByBranch(customRows.data ?? [], view.lastP);
   const callouts = view.callouts.filter((c) => cat === "all" || c.category === cat);
   const selected = view.callouts.filter((c) => included.includes(c.id));
 
@@ -326,7 +330,7 @@ function Dashboard() {
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm tabular">
             <thead className="border-b text-xs uppercase text-muted-foreground">
-              <tr>{colHead("name", "Branch", false)}{show("financial") && <>{colHead("revenue", "Revenue")}{colHead("vsTarget", "vs target")}{colHead("gm", "GM %")}</>}{show("receivables") && colHead("overdue", "Overdue")}{show("workforce") && <>{colHead("util", "Utilisation")}{colHead("headcount", "Headcount")}</>}{colHead("status", "Status")}</tr>
+              <tr>{colHead("name", "Branch", false)}{show("financial") && <>{colHead("revenue", "Revenue")}{colHead("vsTarget", "vs target")}{colHead("gm", "GM %")}</>}{show("receivables") && colHead("overdue", "Overdue")}{show("workforce") && <>{colHead("util", "Utilisation")}{colHead("headcount", "Headcount")}</>}{customDefs.map((d) => <th key={d.key} className="py-2 text-right font-medium">{d.label}</th>)}{colHead("status", "Status")}</tr>
             </thead>
             <tbody className="divide-y">
               {tableRows.map((b) => (
@@ -342,10 +346,11 @@ function Dashboard() {
                     <td className="text-right">{b.util.toFixed(1)}%</td>
                     <td className="text-right">{b.headcount.toLocaleString()}</td>
                   </>}
+                  {customDefs.map((d) => <td key={d.key} className="text-right">{formatCustom(customBy[b.id]?.[d.key], cur)}</td>)}
                   <td className="text-right"><StatusBadge tone={b.status}>{b.status === "healthy" ? "Healthy" : b.status === "warning" ? "Watch" : "Critical"}</StatusBadge></td>
                 </tr>
               ))}
-              {tableRows.length === 0 && <tr><td colSpan={9} className="py-6 text-center text-muted-foreground">No branches match “{q}”.</td></tr>}
+              {tableRows.length === 0 && <tr><td colSpan={9 + customDefs.length} className="py-6 text-center text-muted-foreground">No branches match “{q}”.</td></tr>}
             </tbody>
           </table>
         </div>

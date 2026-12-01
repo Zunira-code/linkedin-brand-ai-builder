@@ -28,3 +28,4 @@
 - Security: privileged profile fields (is_approved, subscription_tier) are trigger-guarded; RLS helpers are not executable by anon; admin_get_user_id_by_email is service-role only — prevents self-escalation and email enumeration.
 - .env stays tracked in git (it holds only public keys); ignoring it makes published builds miss the backend URL and every page returns 500.
 - Google sign-in: auth.tsx uses Lovable's broker only when VITE_SUPABASE_URL is the Lovable Cloud project; any other Supabase (self-hosted Vercel deploy) uses supabase.auth.signInWithOAuth directly — lets the same code run on both.
+- Custom client KPIs: monthly_metrics.custom_metrics is self-describing JSON ({key:{label,unit,value}}, helpers in src/lib/custom-metrics.ts) read via useCustomMetrics, separate from useMetrics — standard KPIs must never depend on it. Saved import mappings live in mapping_templates (one per organization+target), written only by users with writable branches.

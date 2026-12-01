@@ -54,17 +54,17 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
   branches: "Branch Breakdown Table",
   simulations: "Simulator / Audit Results",
 };
-export interface ReportSettings { sections: Record<SectionKey, boolean>; commentary: string; preparedBy: string; reportDate: string }
+export interface ReportSettings { sections: Record<SectionKey, boolean>; commentary: string; preparedBy: string; reportDate: string; /** keys of custom client KPIs shown in the branch table */ customMetrics: string[] }
 export function defaultReportSettings(preparedBy = ""): ReportSettings {
   return {
     sections: { commentary: false, kpis: true, trend: true, callouts: true, branches: true, simulations: true },
-    commentary: "", preparedBy, reportDate: new Date().toISOString().slice(0, 10),
+    commentary: "", preparedBy, reportDate: new Date().toISOString().slice(0, 10), customMetrics: [],
   };
 }
 export function readSettings(raw: unknown, preparedBy = ""): ReportSettings {
   const d = defaultReportSettings(preparedBy);
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<ReportSettings>;
-  return { ...d, ...r, sections: { ...d.sections, ...(r.sections ?? {}) } };
+  return { ...d, ...r, sections: { ...d.sections, ...(r.sections ?? {}) }, customMetrics: Array.isArray(r.customMetrics) ? r.customMetrics.filter((k) => typeof k === "string") : [] };
 }
 
 export interface SummaryRow { section: string; label: string; value: string }

@@ -1,4 +1,5 @@
 // Client-safe parsing, mapping and validation for CSV/JSON imports.
+import { customKey, type CustomField, type CustomMetrics } from "./custom-metrics";
 export type Target = "monthly_metrics" | "receivables";
 export interface FieldDef { key: string; label: string; type: "text" | "number" | "date" | "bool" | "branch"; required: boolean; aliases: string[] }
 
@@ -70,8 +71,20 @@ export function autoMap(target: Target, headers: string[]) {
   return map;
 }
 
+/** Saved organization mapping applied to a new file: saved columns that exist in the file win over auto-matching. */
+export function applyTemplate(target: Target, headers: string[], tpl: { column_map: Record<string, string>; custom_fields: CustomField[] } | null | undefined) {
+  const map = autoMap(target, headers);
+  if (!tpl) return { map, custom: [] as CustomField[] };
+  const known = new Set(FIELDS[target].map((f) => f.key));
+  for (const [k, col] of Object.entries(tpl.column_map)) if (known.has(k) && headers.includes(col)) map[k] = col;
+  const custom = target === "monthly_metrics" ? tpl.custom_fields.filter((f) => headers.includes(f.column)) : [];
+  const taken = new Set(custom.map((f) => f.column));
+  for (const [k, col] of Object.entries(map)) if (taken.has(col)) delete map[k];
+  return { map, custom };
+}
+
 export function toNumber(v: string) {
-  const n = Number(v.replace(/[,\s]|KES|KSh|USD|\$|£|€/gi, ""));
+  const n = Number(v.replace(/[,\s%]|KES|KSh|USD|\$|£|€/gi, ""));
   return Number.isFinite(n) ? n : null;
 }
 export function toDate(v: string): string | null {
@@ -102,7 +115,7 @@ export function sampleCsv(target: Target, branchNames: string[]): string {
   ].join("\n") + "\n";
 }
 
-export interface ValidateOptions { defaultBranchId?: string | null }
+export interface ValidateOptions { defaultBranchId?: string | null; customFields?: CustomField[] }
 
 export function validate(target: Target, rows: Record<string, string>[], map: Record<string, string>, branches: Branch[], existingKeys: Set<string>, opts: ValidateOptions = {}): CheckedRow[] {
   const fields = FIELDS[target];
@@ -127,6 +140,17 @@ export function validate(target: Target, rows: Record<string, string>[], map: Re
         const b = branches.find((x) => x.name.toLowerCase() === v.toLowerCase() || (x.code ?? "").toLowerCase() === v.toLowerCase());
         if (!b) errors.push(`Unknown branch "${v}"`); else values["branch_id"] = b.id;
       } else values[f.key] = v;
+    }
+    if (target === "monthly_metrics" && opts.customFields?.length) {
+      const custom: CustomMetrics = {};
+      for (const c of opts.customFields) {
+        const v = raw[c.column] ?? "";
+        if (!v) { missingOptional.push(c.label); continue; }
+        const n = toNumber(v);
+        if (n === null) errors.push(`${c.label} "${v}" is not a valid number`);
+        else custom[customKey(c.label)] = { label: c.label.trim(), unit: c.unit, value: n };
+      }
+      values["custom_metrics"] = custom;
     }
     if (missingOptional.length) flags.push(`Missing: ${missingOptional.join(", ")}`);
     const key = target === "monthly_metrics" ? `${values["branch_id"]}|${values["period"]}` : `${values["invoice_no"]}`;

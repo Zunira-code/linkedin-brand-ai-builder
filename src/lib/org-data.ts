@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { MetricRow, ReceivableRow } from "./kpis";
+import { readCustomMetrics } from "./custom-metrics";
 
 export function useBranches(orgId: string) {
   return useQuery({
@@ -21,6 +22,18 @@ export function useMetrics(orgId: string) {
         .eq("organization_id", orgId).order("period").limit(5000);
       if (error) throw error;
       return (data ?? []).map((r) => ({ ...r, revenue: Number(r.revenue), revenue_target: Number(r.revenue_target), gross_margin_pct: Number(r.gross_margin_pct), overhead: Number(r.overhead), cash_balance: Number(r.cash_balance), utilization_pct: Number(r.utilization_pct) })) as MetricRow[];
+    },
+  });
+}
+/** Custom client KPIs per branch and month. Kept apart from useMetrics so standard figures never depend on it. */
+export function useCustomMetrics(orgId: string) {
+  return useQuery({
+    queryKey: ["custom-metrics", orgId],
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("monthly_metrics").select("branch_id, period, custom_metrics").eq("organization_id", orgId).neq("custom_metrics", "{}").order("period").limit(5000);
+      if (error) throw error;
+      return (data ?? []).map((r) => ({ branch_id: r.branch_id, period: r.period, custom_metrics: readCustomMetrics(r.custom_metrics) }));
     },
   });
 }
